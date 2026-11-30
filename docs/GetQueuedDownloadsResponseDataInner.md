@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**Id** | Pointer to **int64** |  | [optional] 
+**Id** | **int64** |  | 
 **CreatedAt** | Pointer to **string** |  | [optional] 
 **Magnet** | Pointer to **string** |  | [optional] 
 **TorrentFile** | Pointer to **string** |  | [optional] 
@@ -18,7 +18,7 @@ Name | Type | Description | Notes
 
 ### NewGetQueuedDownloadsResponseDataInner
 
-`func NewGetQueuedDownloadsResponseDataInner() *GetQueuedDownloadsResponseDataInner`
+`func NewGetQueuedDownloadsResponseDataInner(id int64, ) *GetQueuedDownloadsResponseDataInner`
 
 NewGetQueuedDownloadsResponseDataInner instantiates a new GetQueuedDownloadsResponseDataInner object
 This constructor will assign default values to properties that have it defined,
@@ -52,11 +52,6 @@ and a boolean to check if the value has been set.
 
 SetId sets Id field to given value.
 
-### HasId
-
-`func (o *GetQueuedDownloadsResponseDataInner) HasId() bool`
-
-HasId returns a boolean if a field has been set.
 
 ### GetCreatedAt
 

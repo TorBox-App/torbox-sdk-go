@@ -13,6 +13,7 @@ package torbox
 
 import (
 	"encoding/json"
+	"fmt"
 )
 
 // checks if the GetWebDownloadListResponseDataInner type satisfies the MappedNullable interface at compile time
@@ -20,7 +21,7 @@ var _ MappedNullable = &GetWebDownloadListResponseDataInner{}
 
 // GetWebDownloadListResponseDataInner struct for GetWebDownloadListResponseDataInner
 type GetWebDownloadListResponseDataInner struct {
-	Id *int64 `json:"id,omitempty"`
+	Id int64 `json:"id"`
 	CreatedAt *string `json:"created_at,omitempty"`
 	UpdatedAt *string `json:"updated_at,omitempty"`
 	AuthId *string `json:"auth_id,omitempty"`
@@ -32,7 +33,7 @@ type GetWebDownloadListResponseDataInner struct {
 	Eta *float32 `json:"eta,omitempty"`
 	Progress *float32 `json:"progress,omitempty"`
 	Size *int64 `json:"size,omitempty"`
-	DownloadId *string `json:"download_id,omitempty"`
+	DownloadId *int64 `json:"download_id,omitempty"`
 	Files []GetTorrentListResponseDataInnerFilesInner `json:"files,omitempty"`
 	Active *bool `json:"active,omitempty"`
 	Cached *bool `json:"cached,omitempty"`
@@ -54,8 +55,9 @@ type _GetWebDownloadListResponseDataInner GetWebDownloadListResponseDataInner
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewGetWebDownloadListResponseDataInner() *GetWebDownloadListResponseDataInner {
+func NewGetWebDownloadListResponseDataInner(id int64) *GetWebDownloadListResponseDataInner {
 	this := GetWebDownloadListResponseDataInner{}
+	this.Id = id
 	return &this
 }
 
@@ -67,36 +69,28 @@ func NewGetWebDownloadListResponseDataInnerWithDefaults() *GetWebDownloadListRes
 	return &this
 }
 
-// GetId returns the Id field value if set, zero value otherwise.
+// GetId returns the Id field value
 func (o *GetWebDownloadListResponseDataInner) GetId() int64 {
-	if o == nil || IsNil(o.Id) {
+	if o == nil {
 		var ret int64
 		return ret
 	}
-	return *o.Id
+
+	return o.Id
 }
 
-// GetIdOk returns a tuple with the Id field value if set, nil otherwise
+// GetIdOk returns a tuple with the Id field value
 // and a boolean to check if the value has been set.
 func (o *GetWebDownloadListResponseDataInner) GetIdOk() (*int64, bool) {
-	if o == nil || IsNil(o.Id) {
+	if o == nil {
 		return nil, false
 	}
-	return o.Id, true
+	return &o.Id, true
 }
 
-// HasId returns a boolean if a field has been set.
-func (o *GetWebDownloadListResponseDataInner) HasId() bool {
-	if o != nil && !IsNil(o.Id) {
-		return true
-	}
-
-	return false
-}
-
-// SetId gets a reference to the given int64 and assigns it to the Id field.
+// SetId sets field value
 func (o *GetWebDownloadListResponseDataInner) SetId(v int64) {
-	o.Id = &v
+	o.Id = v
 }
 
 // GetCreatedAt returns the CreatedAt field value if set, zero value otherwise.
@@ -452,9 +446,9 @@ func (o *GetWebDownloadListResponseDataInner) SetSize(v int64) {
 }
 
 // GetDownloadId returns the DownloadId field value if set, zero value otherwise.
-func (o *GetWebDownloadListResponseDataInner) GetDownloadId() string {
+func (o *GetWebDownloadListResponseDataInner) GetDownloadId() int64 {
 	if o == nil || IsNil(o.DownloadId) {
-		var ret string
+		var ret int64
 		return ret
 	}
 	return *o.DownloadId
@@ -462,7 +456,7 @@ func (o *GetWebDownloadListResponseDataInner) GetDownloadId() string {
 
 // GetDownloadIdOk returns a tuple with the DownloadId field value if set, nil otherwise
 // and a boolean to check if the value has been set.
-func (o *GetWebDownloadListResponseDataInner) GetDownloadIdOk() (*string, bool) {
+func (o *GetWebDownloadListResponseDataInner) GetDownloadIdOk() (*int64, bool) {
 	if o == nil || IsNil(o.DownloadId) {
 		return nil, false
 	}
@@ -478,8 +472,8 @@ func (o *GetWebDownloadListResponseDataInner) HasDownloadId() bool {
 	return false
 }
 
-// SetDownloadId gets a reference to the given string and assigns it to the DownloadId field.
-func (o *GetWebDownloadListResponseDataInner) SetDownloadId(v string) {
+// SetDownloadId gets a reference to the given int64 and assigns it to the DownloadId field.
+func (o *GetWebDownloadListResponseDataInner) SetDownloadId(v int64) {
 	o.DownloadId = &v
 }
 
@@ -877,9 +871,7 @@ func (o GetWebDownloadListResponseDataInner) MarshalJSON() ([]byte, error) {
 
 func (o GetWebDownloadListResponseDataInner) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
-	if !IsNil(o.Id) {
-		toSerialize["id"] = o.Id
-	}
+	toSerialize["id"] = o.Id
 	if !IsNil(o.CreatedAt) {
 		toSerialize["created_at"] = o.CreatedAt
 	}
@@ -961,6 +953,27 @@ func (o GetWebDownloadListResponseDataInner) ToMap() (map[string]interface{}, er
 }
 
 func (o *GetWebDownloadListResponseDataInner) UnmarshalJSON(data []byte) (err error) {
+	// This validates that all required properties are included in the JSON object
+	// by unmarshalling the object into a generic map with string keys and checking
+	// that every required field exists as a key in the generic map.
+	requiredProperties := []string{
+		"id",
+	}
+
+	allProperties := make(map[string]interface{})
+
+	err = json.Unmarshal(data, &allProperties)
+
+	if err != nil {
+		return err;
+	}
+
+	for _, requiredProperty := range(requiredProperties) {
+		if _, exists := allProperties[requiredProperty]; !exists {
+			return fmt.Errorf("no value given for required property %v", requiredProperty)
+		}
+	}
+
 	varGetWebDownloadListResponseDataInner := _GetWebDownloadListResponseDataInner{}
 
 	err = json.Unmarshal(data, &varGetWebDownloadListResponseDataInner)

@@ -1648,9 +1648,19 @@ type ApiGetWebDownloadListRequest struct {
 	limit *int64
 	files *bool
 	active *bool
+	cached *bool
+	airlocked *bool
+	hasTags *bool
+	tag *[]string
+	tagMatch *string
+	downloadState *[]string
+	progress *[]string
+	downloadSpeed *[]string
+	eta *[]string
+	size *[]string
 }
 
-// Determines the torrent requested, will return an object rather than list. Optional.
+// Determines the web download requested, will return an object rather than list. Filters are ignored. Optional.
 func (r ApiGetWebDownloadListRequest) Id(id int64) ApiGetWebDownloadListRequest {
 	r.id = &id
 	return r
@@ -1662,13 +1672,13 @@ func (r ApiGetWebDownloadListRequest) BypassCache(bypassCache bool) ApiGetWebDow
 	return r
 }
 
-// Determines the offset of items to get from the database. Default is 0. Optional.
+// Determines the offset of items to get from the database. With filters, it skips that many matching web downloads. Default is 0. Optional.
 func (r ApiGetWebDownloadListRequest) Offset(offset int64) ApiGetWebDownloadListRequest {
 	r.offset = &offset
 	return r
 }
 
-// Determines the number of items to recieve per request. Default is 1000. Optional.
+// Determines the number of items to recieve per request. Default is 1000. Without filters, up to one more item may be returned. Optional.
 func (r ApiGetWebDownloadListRequest) Limit(limit int64) ApiGetWebDownloadListRequest {
 	r.limit = &limit
 	return r
@@ -1680,9 +1690,69 @@ func (r ApiGetWebDownloadListRequest) Files(files bool) ApiGetWebDownloadListReq
 	return r
 }
 
-// Shows only active downloads. Optional
+// Shows only active (true) or only inactive (false) downloads. Optional.
 func (r ApiGetWebDownloadListRequest) Active(active bool) ApiGetWebDownloadListRequest {
 	r.active = &active
+	return r
+}
+
+// Shows only cached (true) or only uncached (false) web downloads. Optional.
+func (r ApiGetWebDownloadListRequest) Cached(cached bool) ApiGetWebDownloadListRequest {
+	r.cached = &cached
+	return r
+}
+
+// Shows only airlocked (true) or only not airlocked (false) web downloads. Optional.
+func (r ApiGetWebDownloadListRequest) Airlocked(airlocked bool) ApiGetWebDownloadListRequest {
+	r.airlocked = &airlocked
+	return r
+}
+
+// Shows only web downloads with at least one tag (true), or with no tags (false). Optional.
+func (r ApiGetWebDownloadListRequest) HasTags(hasTags bool) ApiGetWebDownloadListRequest {
+	r.hasTags = &hasTags
+	return r
+}
+
+// Shows only web downloads with these tags, ignoring case. Repeat it for several tags. Optional.
+func (r ApiGetWebDownloadListRequest) Tag(tag []string) ApiGetWebDownloadListRequest {
+	r.tag = &tag
+	return r
+}
+
+// How several tags match. &#x60;any&#x60; (the default) needs one of them, &#x60;all&#x60; needs every one. Optional.
+func (r ApiGetWebDownloadListRequest) TagMatch(tagMatch string) ApiGetWebDownloadListRequest {
+	r.tagMatch = &tagMatch
+	return r
+}
+
+// Shows only web downloads in one of these download states. Exact match, ignoring case. Repeat it for several states. Optional.
+func (r ApiGetWebDownloadListRequest) DownloadState(downloadState []string) ApiGetWebDownloadListRequest {
+	r.downloadState = &downloadState
+	return r
+}
+
+// Shows only web downloads whose progress, from 0 to 1, passes every comparison given. Each value is &#x60;op:number&#x60;. Repeat it to combine comparisons, for example &#x60;progress&#x3D;gte:0.5&amp;progress&#x3D;lt:1&#x60;. Optional.
+func (r ApiGetWebDownloadListRequest) Progress(progress []string) ApiGetWebDownloadListRequest {
+	r.progress = &progress
+	return r
+}
+
+// Shows only web downloads whose download speed, in bytes per second, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional.
+func (r ApiGetWebDownloadListRequest) DownloadSpeed(downloadSpeed []string) ApiGetWebDownloadListRequest {
+	r.downloadSpeed = &downloadSpeed
+	return r
+}
+
+// Shows only web downloads whose ETA, in seconds, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons, for example &#x60;eta&#x3D;gte:60&amp;eta&#x3D;lt:3600&#x60;. Optional.
+func (r ApiGetWebDownloadListRequest) Eta(eta []string) ApiGetWebDownloadListRequest {
+	r.eta = &eta
+	return r
+}
+
+// Shows only web downloads whose size, in bytes, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional.
+func (r ApiGetWebDownloadListRequest) Size(size []string) ApiGetWebDownloadListRequest {
+	r.size = &size
 	return r
 }
 
@@ -1696,6 +1766,32 @@ GetWebDownloadList Get Web Download List
 ### Overview
 
 Gets the user's web download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live web downloads.
+
+Without an `id`, the `data` key is a list of web downloads. With an `id`, it is that one web download as an object, not a list of one.
+
+A field that has no value is `null`. The by id example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+
+### Filtering
+
+Every filter is optional. With none set, the list works as before. Several filters combine with AND: a web download is returned only when it matches all of them, for example `?download_state=downloading&size=gt:1073741824`. `offset` and `limit` then page through the matching web downloads.
+
+- Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` web downloads.
+
+- `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a web download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.
+
+- `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `cached`, `unpacking`, `decrypting`, `validating`, `transcoding`, `processing`, `completed`, `missing`, `expired`, `reported missing`, and failures named after the hoster, such as `failed (Mediafire Download)`.
+
+- The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns web downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A web download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.
+
+- Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.
+
+- Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.
+
+- `id` ignores every filter.
+
+- Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.
+
+- A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
 
 ### Authorization
 
@@ -1766,6 +1862,88 @@ func (a *WebDownloadsAPIService) GetWebDownloadListExecute(r ApiGetWebDownloadLi
 	}
 	if r.active != nil {
 		parameterAddToHeaderOrQuery(localVarQueryParams, "active", r.active, "form", "")
+	}
+	if r.cached != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "cached", r.cached, "form", "")
+	}
+	if r.airlocked != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "airlocked", r.airlocked, "form", "")
+	}
+	if r.hasTags != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "has_tags", r.hasTags, "form", "")
+	}
+	if r.tag != nil {
+		t := *r.tag
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "tag", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "tag", t, "form", "multi")
+		}
+	}
+	if r.tagMatch != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "tag_match", r.tagMatch, "form", "")
+	} else {
+		var defaultValue string = "any"
+		parameterAddToHeaderOrQuery(localVarQueryParams, "tag_match", defaultValue, "form", "")
+		r.tagMatch = &defaultValue
+	}
+	if r.downloadState != nil {
+		t := *r.downloadState
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "download_state", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "download_state", t, "form", "multi")
+		}
+	}
+	if r.progress != nil {
+		t := *r.progress
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "progress", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "progress", t, "form", "multi")
+		}
+	}
+	if r.downloadSpeed != nil {
+		t := *r.downloadSpeed
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "download_speed", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "download_speed", t, "form", "multi")
+		}
+	}
+	if r.eta != nil {
+		t := *r.eta
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "eta", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "eta", t, "form", "multi")
+		}
+	}
+	if r.size != nil {
+		t := *r.size
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "size", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "size", t, "form", "multi")
+		}
 	}
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{}

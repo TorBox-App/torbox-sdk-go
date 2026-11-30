@@ -789,7 +789,7 @@ No authorization required
 
 ## GetTorrentList
 
-> GetTorrentListResponse GetTorrentList(ctx).Id(id).BypassCache(bypassCache).Offset(offset).Limit(limit).Files(files).Active(active).Execute()
+> GetTorrentListResponse GetTorrentList(ctx).Id(id).BypassCache(bypassCache).Offset(offset).Limit(limit).Files(files).Active(active).Cached(cached).Airlocked(airlocked).HasTags(hasTags).Tag(tag).TagMatch(tagMatch).DownloadState(downloadState).Progress(progress).DownloadSpeed(downloadSpeed).Eta(eta).Size(size).Private(private).Seed(seed).HasMagnet(hasMagnet).Seeds(seeds).Peers(peers).UploadSpeed(uploadSpeed).Ratio(ratio).Execute()
 
 Get Torrent List
 
@@ -808,16 +808,33 @@ import (
 )
 
 func main() {
-	id := int64(789) // int64 | Determines the torrent requested, will return an object rather than list. Optional. (optional)
+	id := int64(789) // int64 | Determines the torrent requested, will return an object rather than list. Filters are ignored. Optional. (optional)
 	bypassCache := true // bool | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. (optional) (default to false)
-	offset := int64(789) // int64 | Determines the offset of items to get from the database. Default is 0. Optional. (optional) (default to 0)
+	offset := int64(789) // int64 | Determines the offset of items to get from the database. With filters, it skips that many matching torrents. Default is 0. Optional. (optional) (default to 0)
 	limit := int64(789) // int64 | Determines the number of items to recieve per request. Default is 1000. Optional. (optional) (default to 1000)
 	files := true // bool | Exclude files from response. Optional (optional) (default to true)
-	active := true // bool | Shows only active downloads. Optional (optional)
+	active := true // bool | Shows only active (true) or only inactive (false) downloads. Optional. (optional)
+	cached := true // bool | Shows only cached (true) or only uncached (false) torrents. Optional. (optional)
+	airlocked := true // bool | Shows only airlocked (true) or only not airlocked (false) torrents. Optional. (optional)
+	hasTags := true // bool | Shows only torrents with at least one tag (true), or with no tags (false). Optional. (optional)
+	tag := []string{"Inner_example"} // []string | Shows only torrents with these tags, ignoring case. Repeat it for several tags. Optional. (optional)
+	tagMatch := "tagMatch_example" // string | How several tags match. `any` (the default) needs one of them, `all` needs every one. Optional. (optional) (default to "any")
+	downloadState := []string{"Inner_example"} // []string | Shows only torrents in one of these download states. Exact match, ignoring case. Repeat it for several states. Optional. (optional)
+	progress := []string{"Inner_example"} // []string | Shows only torrents whose progress, from 0 to 1, passes every comparison given. Each value is `op:number`. Repeat it to combine comparisons, for example `progress=gte:0.5&progress=lt:1`. Optional. (optional)
+	downloadSpeed := []string{"Inner_example"} // []string | Shows only torrents whose download speed, in bytes per second, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional. (optional)
+	eta := []string{"Inner_example"} // []string | Shows only torrents whose ETA, in seconds, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons, for example `eta=gte:60&eta=lt:3600`. Optional. (optional)
+	size := []string{"Inner_example"} // []string | Shows only torrents whose size, in bytes, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional. (optional)
+	private := true // bool | Shows only private (true) or only public (false) torrents. Optional. (optional)
+	seed := true // bool | Shows only torrents set to keep seeding after they complete (true), or not (false). Optional. (optional)
+	hasMagnet := true // bool | Shows only torrents added with a magnet link (true), or without one (false). Optional. (optional)
+	seeds := []string{"Inner_example"} // []string | Shows only torrents whose number of seeds passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional. (optional)
+	peers := []string{"Inner_example"} // []string | Shows only torrents whose number of peers passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional. (optional)
+	uploadSpeed := []string{"Inner_example"} // []string | Shows only torrents whose upload speed, in bytes per second, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional. (optional)
+	ratio := []string{"Inner_example"} // []string | Shows only torrents whose ratio passes every comparison given. Each value is `op:number`. Repeat it to combine comparisons, for example `ratio=gte:1`. Optional. (optional)
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
-	resp, r, err := apiClient.TorrentsAPI.GetTorrentList(context.Background()).Id(id).BypassCache(bypassCache).Offset(offset).Limit(limit).Files(files).Active(active).Execute()
+	resp, r, err := apiClient.TorrentsAPI.GetTorrentList(context.Background()).Id(id).BypassCache(bypassCache).Offset(offset).Limit(limit).Files(files).Active(active).Cached(cached).Airlocked(airlocked).HasTags(hasTags).Tag(tag).TagMatch(tagMatch).DownloadState(downloadState).Progress(progress).DownloadSpeed(downloadSpeed).Eta(eta).Size(size).Private(private).Seed(seed).HasMagnet(hasMagnet).Seeds(seeds).Peers(peers).UploadSpeed(uploadSpeed).Ratio(ratio).Execute()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error when calling `TorrentsAPI.GetTorrentList``: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
@@ -838,12 +855,29 @@ Other parameters are passed through a pointer to a apiGetTorrentListRequest stru
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **id** | **int64** | Determines the torrent requested, will return an object rather than list. Optional. | 
+ **id** | **int64** | Determines the torrent requested, will return an object rather than list. Filters are ignored. Optional. | 
  **bypassCache** | **bool** | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. | [default to false]
- **offset** | **int64** | Determines the offset of items to get from the database. Default is 0. Optional. | [default to 0]
+ **offset** | **int64** | Determines the offset of items to get from the database. With filters, it skips that many matching torrents. Default is 0. Optional. | [default to 0]
  **limit** | **int64** | Determines the number of items to recieve per request. Default is 1000. Optional. | [default to 1000]
  **files** | **bool** | Exclude files from response. Optional | [default to true]
- **active** | **bool** | Shows only active downloads. Optional | 
+ **active** | **bool** | Shows only active (true) or only inactive (false) downloads. Optional. | 
+ **cached** | **bool** | Shows only cached (true) or only uncached (false) torrents. Optional. | 
+ **airlocked** | **bool** | Shows only airlocked (true) or only not airlocked (false) torrents. Optional. | 
+ **hasTags** | **bool** | Shows only torrents with at least one tag (true), or with no tags (false). Optional. | 
+ **tag** | **[]string** | Shows only torrents with these tags, ignoring case. Repeat it for several tags. Optional. | 
+ **tagMatch** | **string** | How several tags match. &#x60;any&#x60; (the default) needs one of them, &#x60;all&#x60; needs every one. Optional. | [default to &quot;any&quot;]
+ **downloadState** | **[]string** | Shows only torrents in one of these download states. Exact match, ignoring case. Repeat it for several states. Optional. | 
+ **progress** | **[]string** | Shows only torrents whose progress, from 0 to 1, passes every comparison given. Each value is &#x60;op:number&#x60;. Repeat it to combine comparisons, for example &#x60;progress&#x3D;gte:0.5&amp;progress&#x3D;lt:1&#x60;. Optional. | 
+ **downloadSpeed** | **[]string** | Shows only torrents whose download speed, in bytes per second, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional. | 
+ **eta** | **[]string** | Shows only torrents whose ETA, in seconds, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons, for example &#x60;eta&#x3D;gte:60&amp;eta&#x3D;lt:3600&#x60;. Optional. | 
+ **size** | **[]string** | Shows only torrents whose size, in bytes, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional. | 
+ **private** | **bool** | Shows only private (true) or only public (false) torrents. Optional. | 
+ **seed** | **bool** | Shows only torrents set to keep seeding after they complete (true), or not (false). Optional. | 
+ **hasMagnet** | **bool** | Shows only torrents added with a magnet link (true), or without one (false). Optional. | 
+ **seeds** | **[]string** | Shows only torrents whose number of seeds passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional. | 
+ **peers** | **[]string** | Shows only torrents whose number of peers passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional. | 
+ **uploadSpeed** | **[]string** | Shows only torrents whose upload speed, in bytes per second, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional. | 
+ **ratio** | **[]string** | Shows only torrents whose ratio passes every comparison given. Each value is &#x60;op:number&#x60;. Repeat it to combine comparisons, for example &#x60;ratio&#x3D;gte:1&#x60;. Optional. | 
 
 ### Return type
 

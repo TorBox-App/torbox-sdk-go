@@ -13,6 +13,7 @@ package torbox
 
 import (
 	"encoding/json"
+	"fmt"
 )
 
 // checks if the GetQueuedDownloadsResponseDataInner type satisfies the MappedNullable interface at compile time
@@ -20,7 +21,7 @@ var _ MappedNullable = &GetQueuedDownloadsResponseDataInner{}
 
 // GetQueuedDownloadsResponseDataInner struct for GetQueuedDownloadsResponseDataInner
 type GetQueuedDownloadsResponseDataInner struct {
-	Id *int64 `json:"id,omitempty"`
+	Id int64 `json:"id"`
 	CreatedAt *string `json:"created_at,omitempty"`
 	Magnet *string `json:"magnet,omitempty"`
 	TorrentFile *string `json:"torrent_file,omitempty"`
@@ -38,8 +39,9 @@ type _GetQueuedDownloadsResponseDataInner GetQueuedDownloadsResponseDataInner
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewGetQueuedDownloadsResponseDataInner() *GetQueuedDownloadsResponseDataInner {
+func NewGetQueuedDownloadsResponseDataInner(id int64) *GetQueuedDownloadsResponseDataInner {
 	this := GetQueuedDownloadsResponseDataInner{}
+	this.Id = id
 	return &this
 }
 
@@ -51,36 +53,28 @@ func NewGetQueuedDownloadsResponseDataInnerWithDefaults() *GetQueuedDownloadsRes
 	return &this
 }
 
-// GetId returns the Id field value if set, zero value otherwise.
+// GetId returns the Id field value
 func (o *GetQueuedDownloadsResponseDataInner) GetId() int64 {
-	if o == nil || IsNil(o.Id) {
+	if o == nil {
 		var ret int64
 		return ret
 	}
-	return *o.Id
+
+	return o.Id
 }
 
-// GetIdOk returns a tuple with the Id field value if set, nil otherwise
+// GetIdOk returns a tuple with the Id field value
 // and a boolean to check if the value has been set.
 func (o *GetQueuedDownloadsResponseDataInner) GetIdOk() (*int64, bool) {
-	if o == nil || IsNil(o.Id) {
+	if o == nil {
 		return nil, false
 	}
-	return o.Id, true
+	return &o.Id, true
 }
 
-// HasId returns a boolean if a field has been set.
-func (o *GetQueuedDownloadsResponseDataInner) HasId() bool {
-	if o != nil && !IsNil(o.Id) {
-		return true
-	}
-
-	return false
-}
-
-// SetId gets a reference to the given int64 and assigns it to the Id field.
+// SetId sets field value
 func (o *GetQueuedDownloadsResponseDataInner) SetId(v int64) {
-	o.Id = &v
+	o.Id = v
 }
 
 // GetCreatedAt returns the CreatedAt field value if set, zero value otherwise.
@@ -349,9 +343,7 @@ func (o GetQueuedDownloadsResponseDataInner) MarshalJSON() ([]byte, error) {
 
 func (o GetQueuedDownloadsResponseDataInner) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
-	if !IsNil(o.Id) {
-		toSerialize["id"] = o.Id
-	}
+	toSerialize["id"] = o.Id
 	if !IsNil(o.CreatedAt) {
 		toSerialize["created_at"] = o.CreatedAt
 	}
@@ -385,6 +377,27 @@ func (o GetQueuedDownloadsResponseDataInner) ToMap() (map[string]interface{}, er
 }
 
 func (o *GetQueuedDownloadsResponseDataInner) UnmarshalJSON(data []byte) (err error) {
+	// This validates that all required properties are included in the JSON object
+	// by unmarshalling the object into a generic map with string keys and checking
+	// that every required field exists as a key in the generic map.
+	requiredProperties := []string{
+		"id",
+	}
+
+	allProperties := make(map[string]interface{})
+
+	err = json.Unmarshal(data, &allProperties)
+
+	if err != nil {
+		return err;
+	}
+
+	for _, requiredProperty := range(requiredProperties) {
+		if _, exists := allProperties[requiredProperty]; !exists {
+			return fmt.Errorf("no value given for required property %v", requiredProperty)
+		}
+	}
+
 	varGetQueuedDownloadsResponseDataInner := _GetQueuedDownloadsResponseDataInner{}
 
 	err = json.Unmarshal(data, &varGetQueuedDownloadsResponseDataInner)

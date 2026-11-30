@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**Id** | Pointer to **int64** |  | [optional] 
+**Id** | **int64** |  | 
 **CreatedAt** | Pointer to **string** |  | [optional] 
 **UpdatedAt** | Pointer to **string** |  | [optional] 
 **AuthId** | Pointer to **string** |  | [optional] 
@@ -16,7 +16,7 @@ Name | Type | Description | Notes
 **Eta** | Pointer to **float32** |  | [optional] 
 **Progress** | Pointer to **float32** |  | [optional] 
 **Size** | Pointer to **int64** |  | [optional] 
-**DownloadId** | Pointer to **string** |  | [optional] 
+**DownloadId** | Pointer to **int64** |  | [optional] 
 **Files** | Pointer to [**[]GetTorrentListResponseDataInnerFilesInner**](GetTorrentListResponseDataInnerFilesInner.md) |  | [optional] 
 **Active** | Pointer to **bool** |  | [optional] 
 **Cached** | Pointer to **bool** |  | [optional] 
@@ -34,7 +34,7 @@ Name | Type | Description | Notes
 
 ### NewGetWebDownloadListResponseDataInner
 
-`func NewGetWebDownloadListResponseDataInner() *GetWebDownloadListResponseDataInner`
+`func NewGetWebDownloadListResponseDataInner(id int64, ) *GetWebDownloadListResponseDataInner`
 
 NewGetWebDownloadListResponseDataInner instantiates a new GetWebDownloadListResponseDataInner object
 This constructor will assign default values to properties that have it defined,
@@ -68,11 +68,6 @@ and a boolean to check if the value has been set.
 
 SetId sets Id field to given value.
 
-### HasId
-
-`func (o *GetWebDownloadListResponseDataInner) HasId() bool`
-
-HasId returns a boolean if a field has been set.
 
 ### GetCreatedAt
 
@@ -351,20 +346,20 @@ HasSize returns a boolean if a field has been set.
 
 ### GetDownloadId
 
-`func (o *GetWebDownloadListResponseDataInner) GetDownloadId() string`
+`func (o *GetWebDownloadListResponseDataInner) GetDownloadId() int64`
 
 GetDownloadId returns the DownloadId field if non-nil, zero value otherwise.
 
 ### GetDownloadIdOk
 
-`func (o *GetWebDownloadListResponseDataInner) GetDownloadIdOk() (*string, bool)`
+`func (o *GetWebDownloadListResponseDataInner) GetDownloadIdOk() (*int64, bool)`
 
 GetDownloadIdOk returns a tuple with the DownloadId field if it's non-nil, zero value otherwise
 and a boolean to check if the value has been set.
 
 ### SetDownloadId
 
-`func (o *GetWebDownloadListResponseDataInner) SetDownloadId(v string)`
+`func (o *GetWebDownloadListResponseDataInner) SetDownloadId(v int64)`
 
 SetDownloadId sets DownloadId field to given value.
 

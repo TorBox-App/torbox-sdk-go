@@ -2482,9 +2482,26 @@ type ApiGetTorrentListRequest struct {
 	limit *int64
 	files *bool
 	active *bool
+	cached *bool
+	airlocked *bool
+	hasTags *bool
+	tag *[]string
+	tagMatch *string
+	downloadState *[]string
+	progress *[]string
+	downloadSpeed *[]string
+	eta *[]string
+	size *[]string
+	private *bool
+	seed *bool
+	hasMagnet *bool
+	seeds *[]string
+	peers *[]string
+	uploadSpeed *[]string
+	ratio *[]string
 }
 
-// Determines the torrent requested, will return an object rather than list. Optional.
+// Determines the torrent requested, will return an object rather than list. Filters are ignored. Optional.
 func (r ApiGetTorrentListRequest) Id(id int64) ApiGetTorrentListRequest {
 	r.id = &id
 	return r
@@ -2496,7 +2513,7 @@ func (r ApiGetTorrentListRequest) BypassCache(bypassCache bool) ApiGetTorrentLis
 	return r
 }
 
-// Determines the offset of items to get from the database. Default is 0. Optional.
+// Determines the offset of items to get from the database. With filters, it skips that many matching torrents. Default is 0. Optional.
 func (r ApiGetTorrentListRequest) Offset(offset int64) ApiGetTorrentListRequest {
 	r.offset = &offset
 	return r
@@ -2514,9 +2531,111 @@ func (r ApiGetTorrentListRequest) Files(files bool) ApiGetTorrentListRequest {
 	return r
 }
 
-// Shows only active downloads. Optional
+// Shows only active (true) or only inactive (false) downloads. Optional.
 func (r ApiGetTorrentListRequest) Active(active bool) ApiGetTorrentListRequest {
 	r.active = &active
+	return r
+}
+
+// Shows only cached (true) or only uncached (false) torrents. Optional.
+func (r ApiGetTorrentListRequest) Cached(cached bool) ApiGetTorrentListRequest {
+	r.cached = &cached
+	return r
+}
+
+// Shows only airlocked (true) or only not airlocked (false) torrents. Optional.
+func (r ApiGetTorrentListRequest) Airlocked(airlocked bool) ApiGetTorrentListRequest {
+	r.airlocked = &airlocked
+	return r
+}
+
+// Shows only torrents with at least one tag (true), or with no tags (false). Optional.
+func (r ApiGetTorrentListRequest) HasTags(hasTags bool) ApiGetTorrentListRequest {
+	r.hasTags = &hasTags
+	return r
+}
+
+// Shows only torrents with these tags, ignoring case. Repeat it for several tags. Optional.
+func (r ApiGetTorrentListRequest) Tag(tag []string) ApiGetTorrentListRequest {
+	r.tag = &tag
+	return r
+}
+
+// How several tags match. &#x60;any&#x60; (the default) needs one of them, &#x60;all&#x60; needs every one. Optional.
+func (r ApiGetTorrentListRequest) TagMatch(tagMatch string) ApiGetTorrentListRequest {
+	r.tagMatch = &tagMatch
+	return r
+}
+
+// Shows only torrents in one of these download states. Exact match, ignoring case. Repeat it for several states. Optional.
+func (r ApiGetTorrentListRequest) DownloadState(downloadState []string) ApiGetTorrentListRequest {
+	r.downloadState = &downloadState
+	return r
+}
+
+// Shows only torrents whose progress, from 0 to 1, passes every comparison given. Each value is &#x60;op:number&#x60;. Repeat it to combine comparisons, for example &#x60;progress&#x3D;gte:0.5&amp;progress&#x3D;lt:1&#x60;. Optional.
+func (r ApiGetTorrentListRequest) Progress(progress []string) ApiGetTorrentListRequest {
+	r.progress = &progress
+	return r
+}
+
+// Shows only torrents whose download speed, in bytes per second, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional.
+func (r ApiGetTorrentListRequest) DownloadSpeed(downloadSpeed []string) ApiGetTorrentListRequest {
+	r.downloadSpeed = &downloadSpeed
+	return r
+}
+
+// Shows only torrents whose ETA, in seconds, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons, for example &#x60;eta&#x3D;gte:60&amp;eta&#x3D;lt:3600&#x60;. Optional.
+func (r ApiGetTorrentListRequest) Eta(eta []string) ApiGetTorrentListRequest {
+	r.eta = &eta
+	return r
+}
+
+// Shows only torrents whose size, in bytes, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional.
+func (r ApiGetTorrentListRequest) Size(size []string) ApiGetTorrentListRequest {
+	r.size = &size
+	return r
+}
+
+// Shows only private (true) or only public (false) torrents. Optional.
+func (r ApiGetTorrentListRequest) Private(private bool) ApiGetTorrentListRequest {
+	r.private = &private
+	return r
+}
+
+// Shows only torrents set to keep seeding after they complete (true), or not (false). Optional.
+func (r ApiGetTorrentListRequest) Seed(seed bool) ApiGetTorrentListRequest {
+	r.seed = &seed
+	return r
+}
+
+// Shows only torrents added with a magnet link (true), or without one (false). Optional.
+func (r ApiGetTorrentListRequest) HasMagnet(hasMagnet bool) ApiGetTorrentListRequest {
+	r.hasMagnet = &hasMagnet
+	return r
+}
+
+// Shows only torrents whose number of seeds passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional.
+func (r ApiGetTorrentListRequest) Seeds(seeds []string) ApiGetTorrentListRequest {
+	r.seeds = &seeds
+	return r
+}
+
+// Shows only torrents whose number of peers passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional.
+func (r ApiGetTorrentListRequest) Peers(peers []string) ApiGetTorrentListRequest {
+	r.peers = &peers
+	return r
+}
+
+// Shows only torrents whose upload speed, in bytes per second, passes every comparison given. Each value is &#x60;op:number&#x60;, with a whole number. Repeat it to combine comparisons. Optional.
+func (r ApiGetTorrentListRequest) UploadSpeed(uploadSpeed []string) ApiGetTorrentListRequest {
+	r.uploadSpeed = &uploadSpeed
+	return r
+}
+
+// Shows only torrents whose ratio passes every comparison given. Each value is &#x60;op:number&#x60;. Repeat it to combine comparisons, for example &#x60;ratio&#x3D;gte:1&#x60;. Optional.
+func (r ApiGetTorrentListRequest) Ratio(ratio []string) ApiGetTorrentListRequest {
+	r.ratio = &ratio
 	return r
 }
 
@@ -2530,6 +2649,10 @@ GetTorrentList Get Torrent List
 ### Overview
 
 Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.
+
+Without an `id`, the `data` key is a list of torrents. With an `id`, it is that one torrent as an object, not a list of one.
+
+A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.
 
 #### Download States:
 
@@ -2551,6 +2674,24 @@ Gets the user's torrent list. This gives you the needed information to perform o
 
 
 All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).
+
+### Filtering
+
+Every filter is optional. With none set, the list works as before. Several filters combine with AND: a torrent is returned only when it matches all of them. `offset` and `limit` then page through the matching torrents, so a filtered request returns at most `limit` torrents.
+
+- `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a torrent needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.
+
+- `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it.
+
+- The number filters (`progress`, `download_speed`, `eta`, `size`, `seeds`, `peers`, `upload_speed` and `ratio`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns torrents with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` and `ratio` accept decimals (`progress=gte:0.5`); the other filters take whole numbers. A torrent with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.
+
+- Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.
+
+- Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.
+
+- `id` ignores every filter.
+
+- A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
 
 ### Authorization
 
@@ -2621,6 +2762,141 @@ func (a *TorrentsAPIService) GetTorrentListExecute(r ApiGetTorrentListRequest) (
 	}
 	if r.active != nil {
 		parameterAddToHeaderOrQuery(localVarQueryParams, "active", r.active, "form", "")
+	}
+	if r.cached != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "cached", r.cached, "form", "")
+	}
+	if r.airlocked != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "airlocked", r.airlocked, "form", "")
+	}
+	if r.hasTags != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "has_tags", r.hasTags, "form", "")
+	}
+	if r.tag != nil {
+		t := *r.tag
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "tag", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "tag", t, "form", "multi")
+		}
+	}
+	if r.tagMatch != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "tag_match", r.tagMatch, "form", "")
+	} else {
+		var defaultValue string = "any"
+		parameterAddToHeaderOrQuery(localVarQueryParams, "tag_match", defaultValue, "form", "")
+		r.tagMatch = &defaultValue
+	}
+	if r.downloadState != nil {
+		t := *r.downloadState
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "download_state", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "download_state", t, "form", "multi")
+		}
+	}
+	if r.progress != nil {
+		t := *r.progress
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "progress", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "progress", t, "form", "multi")
+		}
+	}
+	if r.downloadSpeed != nil {
+		t := *r.downloadSpeed
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "download_speed", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "download_speed", t, "form", "multi")
+		}
+	}
+	if r.eta != nil {
+		t := *r.eta
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "eta", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "eta", t, "form", "multi")
+		}
+	}
+	if r.size != nil {
+		t := *r.size
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "size", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "size", t, "form", "multi")
+		}
+	}
+	if r.private != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "private", r.private, "form", "")
+	}
+	if r.seed != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "seed", r.seed, "form", "")
+	}
+	if r.hasMagnet != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "has_magnet", r.hasMagnet, "form", "")
+	}
+	if r.seeds != nil {
+		t := *r.seeds
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "seeds", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "seeds", t, "form", "multi")
+		}
+	}
+	if r.peers != nil {
+		t := *r.peers
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "peers", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "peers", t, "form", "multi")
+		}
+	}
+	if r.uploadSpeed != nil {
+		t := *r.uploadSpeed
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "upload_speed", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "upload_speed", t, "form", "multi")
+		}
+	}
+	if r.ratio != nil {
+		t := *r.ratio
+		if reflect.TypeOf(t).Kind() == reflect.Slice {
+			s := reflect.ValueOf(t)
+			for i := 0; i < s.Len(); i++ {
+				parameterAddToHeaderOrQuery(localVarQueryParams, "ratio", s.Index(i).Interface(), "form", "multi")
+			}
+		} else {
+			parameterAddToHeaderOrQuery(localVarQueryParams, "ratio", t, "form", "multi")
+		}
 	}
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{}

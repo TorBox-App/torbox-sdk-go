@@ -28,6 +28,11 @@ tags:
     \ Youtube videos and more can be an easy way to download them and add them to\
     \ your device. This API is practically the same as the Usenet and Torrents API."
   name: WebDownloads
+- description: "These endpoints work across every download type at once: torrents,\
+    \ usenet downloads and web downloads. Use them when you want everything a user\
+    \ has in one place, instead of calling the torrent, usenet and web download endpoints\
+    \ one by one and merging the results yourself."
+  name: Downloads
 - description: "These are the general endpoints for TorBox. They aren't mission critical,\
     \ but if your app or service needs them, they are here."
   name: General
@@ -4054,6 +4059,10 @@ paths:
 
         Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.
 
+        Without an `id`, the `data` key is a list of torrents. With an `id`, it is that one torrent as an object, not a list of one.
+
+        A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.
+
         #### Download States:
 
         - "downloading" -> The torrent is currently downloading.
@@ -4075,18 +4084,37 @@ paths:
 
         All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).
 
+        ### Filtering
+
+        Every filter is optional. With none set, the list works as before. Several filters combine with AND: a torrent is returned only when it matches all of them. `offset` and `limit` then page through the matching torrents, so a filtered request returns at most `limit` torrents.
+
+        - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a torrent needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.
+
+        - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it.
+
+        - The number filters (`progress`, `download_speed`, `eta`, `size`, `seeds`, `peers`, `upload_speed` and `ratio`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns torrents with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` and `ratio` accept decimals (`progress=gte:0.5`); the other filters take whole numbers. A torrent with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.
+
+        - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.
+
+        - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.
+
+        - `id` ignores every filter.
+
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
+
         ### Authorization
 
         Requires an API key using the Authorization Bearer Header.
       operationId: get_torrent_list
       parameters:
       - description: "Determines the torrent requested, will return an object rather\
-          \ than list. Optional."
+          \ than list. Filters are ignored. Optional."
         explode: true
         in: query
         name: id
         required: false
         schema:
+          description: "Get one item by id, as an object. Filters are ignored."
           format: int64
           title: Id
           type: integer
@@ -4100,17 +4128,19 @@ paths:
         required: false
         schema:
           default: false
+          description: Accept cached data only if it is at most 3 seconds old.
           title: Bypass Cache
           type: boolean
         style: form
-      - description: Determines the offset of items to get from the database. Default
-          is 0. Optional.
+      - description: "Determines the offset of items to get from the database. With\
+          \ filters, it skips that many matching torrents. Default is 0. Optional."
         explode: true
         in: query
         name: offset
         required: false
         schema:
           default: 0
+          description: How many items to skip.
           format: int64
           title: Offset
           type: integer
@@ -4123,6 +4153,7 @@ paths:
         required: false
         schema:
           default: 1000
+          description: How many items to return.
           format: int64
           title: Limit
           type: integer
@@ -4134,17 +4165,284 @@ paths:
         required: false
         schema:
           default: true
+          description: Include each item's files. false leaves them out.
           title: Files
           type: boolean
         style: form
-      - description: Shows only active downloads. Optional
+      - description: Shows only active (true) or only inactive (false) downloads.
+          Optional.
         explode: true
         in: query
         name: active
         required: false
         schema:
+          description: Keep only active (true) or inactive (false) items.
           title: Active
           type: boolean
+        style: form
+      - description: Shows only cached (true) or only uncached (false) torrents. Optional.
+        explode: true
+        in: query
+        name: cached
+        required: false
+        schema:
+          description: Keep only cached (true) or uncached (false) items.
+          title: Cached
+          type: boolean
+        style: form
+      - description: Shows only airlocked (true) or only not airlocked (false) torrents.
+          Optional.
+        explode: true
+        in: query
+        name: airlocked
+        required: false
+        schema:
+          description: Keep only airlocked (true) or not airlocked (false) items.
+          title: Airlocked
+          type: boolean
+        style: form
+      - description: "Shows only torrents with at least one tag (true), or with no\
+          \ tags (false). Optional."
+        explode: true
+        in: query
+        name: has_tags
+        required: false
+        schema:
+          description: Keep only items with at least one tag (true) or with none (false).
+          title: Has Tags
+          type: boolean
+        style: form
+      - description: "Shows only torrents with these tags, ignoring case. Repeat it\
+          \ for several tags. Optional."
+        explode: true
+        in: query
+        name: tag
+        required: false
+        schema:
+          description: "Keep only items with these tags, ignoring case. Repeat the\
+            \ param for several tags."
+          items:
+            type: string
+          title: Tag
+          type: array
+          default: null
+        style: form
+      - description: "How several tags match. `any` (the default) needs one of them,\
+          \ `all` needs every one. Optional."
+        explode: true
+        in: query
+        name: tag_match
+        required: false
+        schema:
+          default: any
+          description: "With tag: any keeps items with at least one of the tags, all\
+            \ keeps items with every tag."
+          enum:
+          - any
+          - all
+          title: Tag Match
+          type: string
+        style: form
+      - description: "Shows only torrents in one of these download states. Exact match,\
+          \ ignoring case. Repeat it for several states. Optional."
+        explode: true
+        in: query
+        name: download_state
+        required: false
+        schema:
+          description: "Keep only items in one of these download states. Exact match,\
+            \ ignoring case. Repeat the param for several states."
+          items:
+            type: string
+          title: Download State
+          type: array
+          default: null
+        style: form
+      - description: "Shows only torrents whose progress, from 0 to 1, passes every\
+          \ comparison given. Each value is `op:number`. Repeat it to combine comparisons,\
+          \ for example `progress=gte:0.5&progress=lt:1`. Optional."
+        explode: true
+        in: query
+        name: progress
+        required: false
+        schema:
+          description: "Keep only items whose progress (0 to 1) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example progress=gte:0.1&progress=lt:0.9.\
+            \ Items with no value never match. Decimals past the second are dropped."
+          items:
+            pattern: ^(gt|gte|lt|lte|eq):\d+(\.\d+)?$
+            type: string
+          title: Progress
+          type: array
+          default: null
+        style: form
+      - description: "Shows only torrents whose download speed, in bytes per second,\
+          \ passes every comparison given. Each value is `op:number`, with a whole\
+          \ number. Repeat it to combine comparisons. Optional."
+        explode: true
+        in: query
+        name: download_speed
+        required: false
+        schema:
+          description: "Keep only items whose download speed (bytes per second) passes\
+            \ every comparison given. Each value is op:number, op one of gt, gte,\
+            \ lt, lte, eq. Repeat the param to combine comparisons, for example download_speed=gte:60&download_speed=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Download Speed
+          type: array
+          default: null
+        style: form
+      - description: "Shows only torrents whose ETA, in seconds, passes every comparison\
+          \ given. Each value is `op:number`, with a whole number. Repeat it to combine\
+          \ comparisons, for example `eta=gte:60&eta=lt:3600`. Optional."
+        explode: true
+        in: query
+        name: eta
+        required: false
+        schema:
+          description: "Keep only items whose ETA (seconds) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example eta=gte:60&eta=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Eta
+          type: array
+          default: null
+        style: form
+      - description: "Shows only torrents whose size, in bytes, passes every comparison\
+          \ given. Each value is `op:number`, with a whole number. Repeat it to combine\
+          \ comparisons. Optional."
+        explode: true
+        in: query
+        name: size
+        required: false
+        schema:
+          description: "Keep only items whose size (bytes) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example size=gte:60&size=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Size
+          type: array
+          default: null
+        style: form
+      - description: Shows only private (true) or only public (false) torrents. Optional.
+        explode: true
+        in: query
+        name: private
+        required: false
+        schema:
+          description: Keep only private (true) or public (false) torrents.
+          title: Private
+          type: boolean
+        style: form
+      - description: "Shows only torrents set to keep seeding after they complete\
+          \ (true), or not (false). Optional."
+        explode: true
+        in: query
+        name: seed
+        required: false
+        schema:
+          description: "Keep only torrents set to keep seeding after they complete\
+            \ (true), or not (false)."
+          title: Seed
+          type: boolean
+        style: form
+      - description: "Shows only torrents added with a magnet link (true), or without\
+          \ one (false). Optional."
+        explode: true
+        in: query
+        name: has_magnet
+        required: false
+        schema:
+          description: "Keep only torrents added with a magnet link (true), or without\
+            \ one (false)."
+          title: Has Magnet
+          type: boolean
+        style: form
+      - description: "Shows only torrents whose number of seeds passes every comparison\
+          \ given. Each value is `op:number`, with a whole number. Repeat it to combine\
+          \ comparisons. Optional."
+        explode: true
+        in: query
+        name: seeds
+        required: false
+        schema:
+          description: "Keep only items whose number of seeds passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example seeds=gte:60&seeds=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Seeds
+          type: array
+          default: null
+        style: form
+      - description: "Shows only torrents whose number of peers passes every comparison\
+          \ given. Each value is `op:number`, with a whole number. Repeat it to combine\
+          \ comparisons. Optional."
+        explode: true
+        in: query
+        name: peers
+        required: false
+        schema:
+          description: "Keep only items whose number of peers passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example peers=gte:60&peers=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Peers
+          type: array
+          default: null
+        style: form
+      - description: "Shows only torrents whose upload speed, in bytes per second,\
+          \ passes every comparison given. Each value is `op:number`, with a whole\
+          \ number. Repeat it to combine comparisons. Optional."
+        explode: true
+        in: query
+        name: upload_speed
+        required: false
+        schema:
+          description: "Keep only items whose upload speed (bytes per second) passes\
+            \ every comparison given. Each value is op:number, op one of gt, gte,\
+            \ lt, lte, eq. Repeat the param to combine comparisons, for example upload_speed=gte:60&upload_speed=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Upload Speed
+          type: array
+          default: null
+        style: form
+      - description: "Shows only torrents whose ratio passes every comparison given.\
+          \ Each value is `op:number`. Repeat it to combine comparisons, for example\
+          \ `ratio=gte:1`. Optional."
+        explode: true
+        in: query
+        name: ratio
+        required: false
+        schema:
+          description: "Keep only items whose ratio passes every comparison given.\
+            \ Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat the\
+            \ param to combine comparisons, for example ratio=gte:0.1&ratio=lt:0.9.\
+            \ Items with no value never match. Decimals past the second are dropped."
+          items:
+            pattern: ^(gt|gte|lt|lte|eq):\d+(\.\d+)?$
+            type: string
+          title: Ratio
+          type: array
+          default: null
         style: form
       responses:
         "200":
@@ -4191,6 +4489,18 @@ paths:
                         short_name: string
                         absolute_path: string
                         opensubtitles_hash: string
+                      - id: 1
+                        md5: null
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: null
                       download_path: string
                       availability: 0
                       download_finished: true
@@ -4211,6 +4521,51 @@ paths:
                       tags:
                       - string
                       - string
+                      airlocked: false
+                Success BY ID:
+                  value:
+                    success: true
+                    error: null
+                    detail: Torrent list retrieved successfully.
+                    data:
+                      id: 0
+                      auth_id: string
+                      server: 0
+                      hash: string
+                      name: string
+                      magnet: null
+                      size: 0
+                      active: true
+                      created_at: 2026-03-08T21:21:28Z
+                      updated_at: 2026-03-08T21:21:41Z
+                      download_state: downloading
+                      seeds: 0
+                      peers: 0
+                      ratio: 0
+                      progress: 0
+                      download_speed: 0
+                      upload_speed: 0
+                      eta: 0
+                      torrent_file: true
+                      expires_at: null
+                      download_present: false
+                      files: null
+                      download_path: null
+                      availability: 0
+                      download_finished: false
+                      tracker: null
+                      total_uploaded: 0
+                      total_downloaded: 0
+                      cached: false
+                      owner: string
+                      seed_torrent: false
+                      allow_zipped: true
+                      long_term_seeding: false
+                      tracker_message: null
+                      cached_at: null
+                      private: false
+                      alternative_hashes: []
+                      tags: []
                       airlocked: false
               schema:
                 $ref: "#/components/schemas/GetTorrentListResponse"
@@ -8474,18 +8829,45 @@ paths:
 
         Gets the user's web download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live web downloads.
 
+        Without an `id`, the `data` key is a list of web downloads. With an `id`, it is that one web download as an object, not a list of one.
+
+        A field that has no value is `null`. The by id example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+
+        ### Filtering
+
+        Every filter is optional. With none set, the list works as before. Several filters combine with AND: a web download is returned only when it matches all of them, for example `?download_state=downloading&size=gt:1073741824`. `offset` and `limit` then page through the matching web downloads.
+
+        - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` web downloads.
+
+        - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a web download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.
+
+        - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `cached`, `unpacking`, `decrypting`, `validating`, `transcoding`, `processing`, `completed`, `missing`, `expired`, `reported missing`, and failures named after the hoster, such as `failed (Mediafire Download)`.
+
+        - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns web downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A web download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.
+
+        - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.
+
+        - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.
+
+        - `id` ignores every filter.
+
+        - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.
+
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
+
         ### Authorization
 
         Requires an API key using the Authorization Bearer Header.
       operationId: get_web_download_list
       parameters:
-      - description: "Determines the torrent requested, will return an object rather\
-          \ than list. Optional."
+      - description: "Determines the web download requested, will return an object\
+          \ rather than list. Filters are ignored. Optional."
         explode: true
         in: query
         name: id
         required: false
         schema:
+          description: "Get one item by id, as an object. Filters are ignored."
           format: int64
           title: Id
           type: integer
@@ -8499,29 +8881,32 @@ paths:
         required: false
         schema:
           default: false
+          description: Accept cached data only if it is at most 3 seconds old.
           title: Bypass Cache
           type: boolean
         style: form
-      - description: Determines the offset of items to get from the database. Default
-          is 0. Optional.
+      - description: "Determines the offset of items to get from the database. With\
+          \ filters, it skips that many matching web downloads. Default is 0. Optional."
         explode: true
         in: query
         name: offset
         required: false
         schema:
           default: 0
+          description: How many items to skip.
           format: int64
           title: Offset
           type: integer
         style: form
-      - description: Determines the number of items to recieve per request. Default
-          is 1000. Optional.
+      - description: "Determines the number of items to recieve per request. Default\
+          \ is 1000. Without filters, up to one more item may be returned. Optional."
         explode: true
         in: query
         name: limit
         required: false
         schema:
           default: 1000
+          description: How many items to return.
           format: int64
           title: Limit
           type: integer
@@ -8533,17 +8918,175 @@ paths:
         required: false
         schema:
           default: true
+          description: Include each item's files. false leaves them out.
           title: Files
           type: boolean
         style: form
-      - description: Shows only active downloads. Optional
+      - description: Shows only active (true) or only inactive (false) downloads.
+          Optional.
         explode: true
         in: query
         name: active
         required: false
         schema:
+          description: Keep only active (true) or inactive (false) items.
           title: Active
           type: boolean
+        style: form
+      - description: Shows only cached (true) or only uncached (false) web downloads.
+          Optional.
+        explode: true
+        in: query
+        name: cached
+        required: false
+        schema:
+          description: Keep only cached (true) or uncached (false) items.
+          title: Cached
+          type: boolean
+        style: form
+      - description: Shows only airlocked (true) or only not airlocked (false) web
+          downloads. Optional.
+        explode: true
+        in: query
+        name: airlocked
+        required: false
+        schema:
+          description: Keep only airlocked (true) or not airlocked (false) items.
+          title: Airlocked
+          type: boolean
+        style: form
+      - description: "Shows only web downloads with at least one tag (true), or with\
+          \ no tags (false). Optional."
+        explode: true
+        in: query
+        name: has_tags
+        required: false
+        schema:
+          description: Keep only items with at least one tag (true) or with none (false).
+          title: Has Tags
+          type: boolean
+        style: form
+      - description: "Shows only web downloads with these tags, ignoring case. Repeat\
+          \ it for several tags. Optional."
+        explode: true
+        in: query
+        name: tag
+        required: false
+        schema:
+          description: "Keep only items with these tags, ignoring case. Repeat the\
+            \ param for several tags."
+          items:
+            type: string
+          title: Tag
+          type: array
+          default: null
+        style: form
+      - description: "How several tags match. `any` (the default) needs one of them,\
+          \ `all` needs every one. Optional."
+        explode: true
+        in: query
+        name: tag_match
+        required: false
+        schema:
+          default: any
+          description: "With tag: any keeps items with at least one of the tags, all\
+            \ keeps items with every tag."
+          enum:
+          - any
+          - all
+          title: Tag Match
+          type: string
+        style: form
+      - description: "Shows only web downloads in one of these download states. Exact\
+          \ match, ignoring case. Repeat it for several states. Optional."
+        explode: true
+        in: query
+        name: download_state
+        required: false
+        schema:
+          description: "Keep only items in one of these download states. Exact match,\
+            \ ignoring case. Repeat the param for several states."
+          items:
+            type: string
+          title: Download State
+          type: array
+          default: null
+        style: form
+      - description: "Shows only web downloads whose progress, from 0 to 1, passes\
+          \ every comparison given. Each value is `op:number`. Repeat it to combine\
+          \ comparisons, for example `progress=gte:0.5&progress=lt:1`. Optional."
+        explode: true
+        in: query
+        name: progress
+        required: false
+        schema:
+          description: "Keep only items whose progress (0 to 1) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example progress=gte:0.1&progress=lt:0.9.\
+            \ Items with no value never match. Decimals past the second are dropped."
+          items:
+            pattern: ^(gt|gte|lt|lte|eq):\d+(\.\d+)?$
+            type: string
+          title: Progress
+          type: array
+          default: null
+        style: form
+      - description: "Shows only web downloads whose download speed, in bytes per\
+          \ second, passes every comparison given. Each value is `op:number`, with\
+          \ a whole number. Repeat it to combine comparisons. Optional."
+        explode: true
+        in: query
+        name: download_speed
+        required: false
+        schema:
+          description: "Keep only items whose download speed (bytes per second) passes\
+            \ every comparison given. Each value is op:number, op one of gt, gte,\
+            \ lt, lte, eq. Repeat the param to combine comparisons, for example download_speed=gte:60&download_speed=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Download Speed
+          type: array
+          default: null
+        style: form
+      - description: "Shows only web downloads whose ETA, in seconds, passes every\
+          \ comparison given. Each value is `op:number`, with a whole number. Repeat\
+          \ it to combine comparisons, for example `eta=gte:60&eta=lt:3600`. Optional."
+        explode: true
+        in: query
+        name: eta
+        required: false
+        schema:
+          description: "Keep only items whose ETA (seconds) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example eta=gte:60&eta=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Eta
+          type: array
+          default: null
+        style: form
+      - description: "Shows only web downloads whose size, in bytes, passes every\
+          \ comparison given. Each value is `op:number`, with a whole number. Repeat\
+          \ it to combine comparisons. Optional."
+        explode: true
+        in: query
+        name: size
+        required: false
+        schema:
+          description: "Keep only items whose size (bytes) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example size=gte:60&size=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Size
+          type: array
+          default: null
         style: form
       responses:
         "200":
@@ -8568,7 +9111,7 @@ paths:
                       eta: 0
                       progress: 0
                       size: 0
-                      download_id: string
+                      download_id: 0
                       files:
                       - id: 0
                         md5: string
@@ -8582,6 +9125,18 @@ paths:
                         short_name: string
                         absolute_path: string
                         opensubtitles_hash: string
+                      - id: 1
+                        md5: null
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: null
                       active: false
                       cached: true
                       download_present: true
@@ -8596,6 +9151,37 @@ paths:
                       tags:
                       - string
                       - string
+                      airlocked: false
+                Success BY ID:
+                  value:
+                    success: true
+                    error: null
+                    detail: web downloads list retrieved successfully.
+                    data:
+                      id: 0
+                      created_at: 2026-03-08T03:45:15Z
+                      updated_at: 2026-03-08T03:45:15Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: null
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: null
+                      files: []
+                      active: true
+                      cached: false
+                      download_present: false
+                      download_finished: false
+                      expires_at: null
+                      error: null
+                      cached_at: null
+                      server: null
+                      alternative_hashes: []
+                      tags: []
                       airlocked: false
               schema:
                 $ref: "#/components/schemas/GetWebDownloadListResponse"
@@ -11056,18 +11642,45 @@ paths:
 
         Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.
 
+        Without an `id`, the `data` key is a list of usenet downloads. With an `id`, it is that one usenet download as an object, not a list of one.
+
+        A field that has no value is `null`. The by id example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+
+        ### Filtering
+
+        Every filter is optional. With none set, the list works as before. Several filters combine with AND: a usenet download is returned only when it matches all of them, for example `?download_state=failed&size=gt:1073741824`. `offset` and `limit` then page through the matching usenet downloads.
+
+        - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` usenet downloads.
+
+        - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a usenet download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.
+
+        - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `queued`, `paused`, `fetching`, `extracting`, `verifying`, `repairing`, `processing`, `completed`, `cached`, `missing`, `expired`, `reported missing`, `failed`, `failed (encrypted)`, `failed (uploading)`, and other `failed (<reason>)` states.
+
+        - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns usenet downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A usenet download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.
+
+        - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.
+
+        - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.
+
+        - `id` ignores every filter.
+
+        - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.
+
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
+
         ### Authorization
 
         Requires an API key using the Authorization Bearer Header.
       operationId: get_usenet_list
       parameters:
       - description: "Determines the usenet download requested, will return an object\
-          \ rather than list. Optional."
+          \ rather than list. Filters are ignored. Optional."
         explode: true
         in: query
         name: id
         required: false
         schema:
+          description: "Get one item by id, as an object. Filters are ignored."
           format: int64
           title: Id
           type: integer
@@ -11081,29 +11694,32 @@ paths:
         required: false
         schema:
           default: false
+          description: Accept cached data only if it is at most 3 seconds old.
           title: Bypass Cache
           type: boolean
         style: form
-      - description: Determines the offset of items to get from the database. Default
-          is 0. Optional.
+      - description: "Determines the offset of items to get from the database. With\
+          \ filters, it skips that many matching usenet downloads. Default is 0. Optional."
         explode: true
         in: query
         name: offset
         required: false
         schema:
           default: 0
+          description: How many items to skip.
           format: int64
           title: Offset
           type: integer
         style: form
-      - description: Determines the number of items to recieve per request. Default
-          is 1000. Optional.
+      - description: "Determines the number of items to recieve per request. Default\
+          \ is 1000. Without filters, up to one more item may be returned. Optional."
         explode: true
         in: query
         name: limit
         required: false
         schema:
           default: 1000
+          description: How many items to return.
           format: int64
           title: Limit
           type: integer
@@ -11115,17 +11731,175 @@ paths:
         required: false
         schema:
           default: true
+          description: Include each item's files. false leaves them out.
           title: Files
           type: boolean
         style: form
-      - description: Shows only active downloads. Optional
+      - description: Shows only active (true) or only inactive (false) downloads.
+          Optional.
         explode: true
         in: query
         name: active
         required: false
         schema:
+          description: Keep only active (true) or inactive (false) items.
           title: Active
           type: boolean
+        style: form
+      - description: Shows only cached (true) or only uncached (false) usenet downloads.
+          Optional.
+        explode: true
+        in: query
+        name: cached
+        required: false
+        schema:
+          description: Keep only cached (true) or uncached (false) items.
+          title: Cached
+          type: boolean
+        style: form
+      - description: Shows only airlocked (true) or only not airlocked (false) usenet
+          downloads. Optional.
+        explode: true
+        in: query
+        name: airlocked
+        required: false
+        schema:
+          description: Keep only airlocked (true) or not airlocked (false) items.
+          title: Airlocked
+          type: boolean
+        style: form
+      - description: "Shows only usenet downloads with at least one tag (true), or\
+          \ with no tags (false). Optional."
+        explode: true
+        in: query
+        name: has_tags
+        required: false
+        schema:
+          description: Keep only items with at least one tag (true) or with none (false).
+          title: Has Tags
+          type: boolean
+        style: form
+      - description: "Shows only usenet downloads with these tags, ignoring case.\
+          \ Repeat it for several tags. Optional."
+        explode: true
+        in: query
+        name: tag
+        required: false
+        schema:
+          description: "Keep only items with these tags, ignoring case. Repeat the\
+            \ param for several tags."
+          items:
+            type: string
+          title: Tag
+          type: array
+          default: null
+        style: form
+      - description: "How several tags match. `any` (the default) needs one of them,\
+          \ `all` needs every one. Optional."
+        explode: true
+        in: query
+        name: tag_match
+        required: false
+        schema:
+          default: any
+          description: "With tag: any keeps items with at least one of the tags, all\
+            \ keeps items with every tag."
+          enum:
+          - any
+          - all
+          title: Tag Match
+          type: string
+        style: form
+      - description: "Shows only usenet downloads in one of these download states.\
+          \ Exact match, ignoring case. Repeat it for several states. Optional."
+        explode: true
+        in: query
+        name: download_state
+        required: false
+        schema:
+          description: "Keep only items in one of these download states. Exact match,\
+            \ ignoring case. Repeat the param for several states."
+          items:
+            type: string
+          title: Download State
+          type: array
+          default: null
+        style: form
+      - description: "Shows only usenet downloads whose progress, from 0 to 1, passes\
+          \ every comparison given. Each value is `op:number`. Repeat it to combine\
+          \ comparisons, for example `progress=gte:0.5&progress=lt:1`. Optional."
+        explode: true
+        in: query
+        name: progress
+        required: false
+        schema:
+          description: "Keep only items whose progress (0 to 1) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example progress=gte:0.1&progress=lt:0.9.\
+            \ Items with no value never match. Decimals past the second are dropped."
+          items:
+            pattern: ^(gt|gte|lt|lte|eq):\d+(\.\d+)?$
+            type: string
+          title: Progress
+          type: array
+          default: null
+        style: form
+      - description: "Shows only usenet downloads whose download speed, in bytes per\
+          \ second, passes every comparison given. Each value is `op:number`, with\
+          \ a whole number. Repeat it to combine comparisons. Optional."
+        explode: true
+        in: query
+        name: download_speed
+        required: false
+        schema:
+          description: "Keep only items whose download speed (bytes per second) passes\
+            \ every comparison given. Each value is op:number, op one of gt, gte,\
+            \ lt, lte, eq. Repeat the param to combine comparisons, for example download_speed=gte:60&download_speed=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Download Speed
+          type: array
+          default: null
+        style: form
+      - description: "Shows only usenet downloads whose ETA, in seconds, passes every\
+          \ comparison given. Each value is `op:number`, with a whole number. Repeat\
+          \ it to combine comparisons, for example `eta=gte:60&eta=lt:3600`. Optional."
+        explode: true
+        in: query
+        name: eta
+        required: false
+        schema:
+          description: "Keep only items whose ETA (seconds) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example eta=gte:60&eta=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Eta
+          type: array
+          default: null
+        style: form
+      - description: "Shows only usenet downloads whose size, in bytes, passes every\
+          \ comparison given. Each value is `op:number`, with a whole number. Repeat\
+          \ it to combine comparisons. Optional."
+        explode: true
+        in: query
+        name: size
+        required: false
+        schema:
+          description: "Keep only items whose size (bytes) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example size=gte:60&size=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Size
+          type: array
+          default: null
         style: form
       responses:
         "200":
@@ -11164,6 +11938,18 @@ paths:
                         short_name: string
                         absolute_path: string
                         opensubtitles_hash: string
+                      - id: 1
+                        md5: null
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: null
                       active: false
                       cached: true
                       download_present: true
@@ -11177,6 +11963,36 @@ paths:
                       tags:
                       - string
                       - string
+                      airlocked: false
+                Success BY ID:
+                  value:
+                    success: true
+                    error: null
+                    detail: Usenet downloads list retrieved successfully.
+                    data:
+                      id: 0
+                      created_at: 2026-02-13T21:53:15Z
+                      updated_at: 2026-02-13T21:53:34Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: null
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: string
+                      files: []
+                      active: true
+                      cached: false
+                      download_present: false
+                      download_finished: false
+                      expires_at: null
+                      server: null
+                      cached_at: null
+                      alternative_hashes: []
+                      tags: []
                       airlocked: false
               schema:
                 $ref: "#/components/schemas/GetUsenetListResponse"
@@ -12481,6 +13297,843 @@ paths:
       summary: Edit Usenet Item
       tags:
       - Usenet
+  /v1/api/downloads/mylist:
+    get:
+      description: |
+        ### Overview
+
+        Gets the user's torrents, usenet downloads and web downloads in one list, newest first. Each item has the same fields as in the list of its own type (Get Torrent List, Get Usenet List, Get Web Download List), plus `download_type`, which is `torrent`, `usenet` or `webdl`, and minus a few that are left out: `auth_id` and `server` on every item, `long_term_seeding` and `download_path` on torrents, and `download_id` on usenet and web downloads. Unlike those lists, `files` defaults to false here, so items leave out `files` and `expires_at` unless you send `files=true`. Web downloads are spelled `webdl` here, in `download_type` and in the `type` filter.
+
+        ### Order and paging
+
+        Items are sorted by `created_at`, newest first. Items created at the same moment are ordered by type (torrents, then usenet downloads, then web downloads), then by `id`, highest first. Torrents with no `created_at` come last. `offset` and `limit` page through the sorted list, and a response holds at most `limit` items. The list is read live, so it always shows the current state of each download.
+
+        ### Filtering
+
+        Every filter is optional. Several filters combine with AND: an item is returned only when it matches all of them, for example `?type=torrent&type=usenet&cached=true`. `offset` and `limit` then page through the matching items.
+
+        - `type` can be repeated, and keeps only those download types.
+
+        - `torrent_id`, `usenet_id` and `webdl_id` can each be repeated, and limit the list to the items they name: `?torrent_id=5&torrent_id=9&usenet_id=12` returns at most those three items. Types with no ids given are left out. Ids that don't exist, or that belong to another user, are simply missing from the list. They combine with every other filter, so `?type=usenet&torrent_id=5` returns an empty list.
+
+        - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, an item needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.
+
+        - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. The states differ by type; see the list endpoint of each type for its common states.
+
+        - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns items with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. An item with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.
+
+        - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.
+
+        - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) are not available here and are ignored. Use Get Torrent List for them.
+
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field), `type=webdownload` or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
+
+        ### Authorization
+
+        Requires an API key using the Authorization Bearer Header.
+      operationId: get_download_list
+      parameters:
+      - description: Accept cached data only if it is at most 3 seconds old.
+        explode: true
+        in: query
+        name: bypass_cache
+        required: false
+        schema:
+          default: false
+          description: Accept cached data only if it is at most 3 seconds old.
+          title: Bypass Cache
+          type: boolean
+        style: form
+      - description: Determines how many matching items to skip. Default is 0. Optional.
+        explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          description: How many items to skip.
+          format: int64
+          title: Offset
+          type: integer
+        style: form
+      - description: Determines the number of items to recieve per request. Default
+          is 1000. Optional.
+        explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 1000
+          description: How many items to return.
+          format: int64
+          title: Limit
+          type: integer
+        style: form
+      - description: "Include each item's `files` and `expires_at`. Default is false,\
+          \ so the list leaves them out unless you set `files=true`. Optional."
+        explode: true
+        in: query
+        name: files
+        required: false
+        schema:
+          default: false
+          description: Include each item's files. Default false.
+          title: Files
+          type: boolean
+        style: form
+      - description: Shows only active (true) or only inactive (false) downloads.
+          Optional.
+        explode: true
+        in: query
+        name: active
+        required: false
+        schema:
+          description: Keep only active (true) or inactive (false) items.
+          title: Active
+          type: boolean
+        style: form
+      - description: Shows only cached (true) or only uncached (false) downloads.
+          Optional.
+        explode: true
+        in: query
+        name: cached
+        required: false
+        schema:
+          description: Keep only cached (true) or uncached (false) items.
+          title: Cached
+          type: boolean
+        style: form
+      - description: Shows only airlocked (true) or only not airlocked (false) downloads.
+          Optional.
+        explode: true
+        in: query
+        name: airlocked
+        required: false
+        schema:
+          description: Keep only airlocked (true) or not airlocked (false) items.
+          title: Airlocked
+          type: boolean
+        style: form
+      - description: "Shows only downloads with at least one tag (true), or with no\
+          \ tags (false). Optional."
+        explode: true
+        in: query
+        name: has_tags
+        required: false
+        schema:
+          description: Keep only items with at least one tag (true) or with none (false).
+          title: Has Tags
+          type: boolean
+        style: form
+      - description: "Shows only downloads with these tags, ignoring case. Repeat\
+          \ it for several tags. Optional."
+        explode: true
+        in: query
+        name: tag
+        required: false
+        schema:
+          description: "Keep only items with these tags, ignoring case. Repeat the\
+            \ param for several tags."
+          items:
+            type: string
+          title: Tag
+          type: array
+          default: null
+        style: form
+      - description: "How several tags match. `any` (the default) needs one of them,\
+          \ `all` needs every one. Optional."
+        explode: true
+        in: query
+        name: tag_match
+        required: false
+        schema:
+          default: any
+          description: "With tag: any keeps items with at least one of the tags, all\
+            \ keeps items with every tag."
+          enum:
+          - any
+          - all
+          title: Tag Match
+          type: string
+        style: form
+      - description: "Shows only downloads in one of these download states. Exact\
+          \ match, ignoring case. Repeat it for several states. Optional."
+        explode: true
+        in: query
+        name: download_state
+        required: false
+        schema:
+          description: "Keep only items in one of these download states. Exact match,\
+            \ ignoring case. Repeat the param for several states."
+          items:
+            type: string
+          title: Download State
+          type: array
+          default: null
+        style: form
+      - description: "Shows only downloads whose progress, from 0 to 1, passes every\
+          \ comparison given. Each value is `op:number`. Repeat it to combine comparisons,\
+          \ for example `progress=gte:0.5&progress=lt:1`. Optional."
+        explode: true
+        in: query
+        name: progress
+        required: false
+        schema:
+          description: "Keep only items whose progress (0 to 1) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example progress=gte:0.1&progress=lt:0.9.\
+            \ Items with no value never match. Decimals past the second are dropped."
+          items:
+            pattern: ^(gt|gte|lt|lte|eq):\d+(\.\d+)?$
+            type: string
+          title: Progress
+          type: array
+          default: null
+        style: form
+      - description: "Shows only downloads whose download speed, in bytes per second,\
+          \ passes every comparison given. Each value is `op:number`, with a whole\
+          \ number. Repeat it to combine comparisons. Optional."
+        explode: true
+        in: query
+        name: download_speed
+        required: false
+        schema:
+          description: "Keep only items whose download speed (bytes per second) passes\
+            \ every comparison given. Each value is op:number, op one of gt, gte,\
+            \ lt, lte, eq. Repeat the param to combine comparisons, for example download_speed=gte:60&download_speed=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Download Speed
+          type: array
+          default: null
+        style: form
+      - description: "Shows only downloads whose ETA, in seconds, passes every comparison\
+          \ given. Each value is `op:number`, with a whole number. Repeat it to combine\
+          \ comparisons, for example `eta=gte:60&eta=lt:3600`. Optional."
+        explode: true
+        in: query
+        name: eta
+        required: false
+        schema:
+          description: "Keep only items whose ETA (seconds) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example eta=gte:60&eta=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Eta
+          type: array
+          default: null
+        style: form
+      - description: "Shows only downloads whose size, in bytes, passes every comparison\
+          \ given. Each value is `op:number`, with a whole number. Repeat it to combine\
+          \ comparisons. Optional."
+        explode: true
+        in: query
+        name: size
+        required: false
+        schema:
+          description: "Keep only items whose size (bytes) passes every comparison\
+            \ given. Each value is op:number, op one of gt, gte, lt, lte, eq. Repeat\
+            \ the param to combine comparisons, for example size=gte:60&size=lt:3600.\
+            \ Items with no value never match."
+          items:
+            pattern: "^(gt|gte|lt|lte|eq):\\d{1,18}$"
+            type: string
+          title: Size
+          type: array
+          default: null
+        style: form
+      - description: "Shows only these download types, `torrent`, `usenet` or `webdl`.\
+          \ Repeat it for several types. Optional."
+        explode: true
+        in: query
+        name: type
+        required: false
+        schema:
+          description: "Keep only these download types: torrent, usenet, webdl. Repeat\
+            \ the param for several types."
+          items:
+            enum:
+            - torrent
+            - usenet
+            - webdl
+            type: string
+          title: Type
+          type: array
+          default: null
+        style: form
+      - description: Shows only the torrents with these ids. Repeat it for several
+          ids. Optional.
+        explode: true
+        in: query
+        name: torrent_id
+        required: false
+        schema:
+          description: Keep only the torrents with these ids. Repeat the param for
+            several ids.
+          items:
+            format: int64
+            maximum: 9223372036854776000
+            minimum: -9223372036854776000
+            type: integer
+          title: Torrent Id
+          type: array
+          default: null
+        style: form
+      - description: Shows only the usenet downloads with these ids. Repeat it for
+          several ids. Optional.
+        explode: true
+        in: query
+        name: usenet_id
+        required: false
+        schema:
+          description: Keep only the usenet downloads with these ids. Repeat the param
+            for several ids.
+          items:
+            format: int64
+            maximum: 9223372036854776000
+            minimum: -9223372036854776000
+            type: integer
+          title: Usenet Id
+          type: array
+          default: null
+        style: form
+      - description: Shows only the web downloads with these ids. Repeat it for several
+          ids. Optional.
+        explode: true
+        in: query
+        name: webdl_id
+        required: false
+        schema:
+          description: Keep only the web downloads with these ids. Repeat the param
+            for several ids.
+          items:
+            format: int64
+            maximum: 9223372036854776000
+            minimum: -9223372036854776000
+            type: integer
+          title: Webdl Id
+          type: array
+          default: null
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              examples:
+                Success:
+                  value:
+                    success: true
+                    error: null
+                    detail: Download list retrieved successfully.
+                    data:
+                    - download_type: usenet
+                      id: 77
+                      created_at: 2026-02-14T09:12:40Z
+                      updated_at: 2026-02-14T09:13:02Z
+                      name: string
+                      hash: string
+                      download_state: completed
+                      download_speed: 0
+                      eta: 0
+                      progress: 1
+                      size: 0
+                      active: false
+                      cached: true
+                      airlocked: false
+                      cached_at: 2026-02-14T09:13:02Z
+                      tags: []
+                    - download_type: torrent
+                      id: 812
+                      created_at: 2026-02-13T21:53:15Z
+                      updated_at: 2026-02-13T21:53:34Z
+                      name: string
+                      hash: string
+                      magnet: string
+                      download_state: uploading
+                      download_speed: 0
+                      upload_speed: 0
+                      seeds: 0
+                      peers: 0
+                      ratio: 0
+                      eta: 0
+                      progress: 1
+                      size: 0
+                      active: true
+                      cached: true
+                      airlocked: false
+                      private: false
+                      seed_torrent: true
+                      cached_at: 2026-02-13T21:53:34Z
+                      tags:
+                      - favorite
+                    - download_type: webdl
+                      id: 31
+                      created_at: 2026-02-12T18:04:51Z
+                      updated_at: 2026-02-12T18:05:20Z
+                      name: string
+                      hash: string
+                      original_url: string
+                      download_state: downloading
+                      download_speed: 1048576
+                      eta: 120
+                      progress: 0.42
+                      size: 0
+                      active: true
+                      cached: false
+                      airlocked: false
+                      cached_at: null
+                      tags: []
+              schema:
+                $ref: "#/components/schemas/GetDownloadListResponse"
+          description: Successful Response
+        "401":
+          content:
+            application/json:
+              examples:
+                Fail NO_AUTH:
+                  value:
+                    success: false
+                    error: NO_AUTH
+                    detail: Please provide a valid API token.
+                    data: null
+                Fail BAD_TOKEN:
+                  value:
+                    success: false
+                    error: BAD_TOKEN
+                    detail: Your token is invalid or has expired. Please log in again
+                      or reset your token.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_ERROR:
+                  value:
+                    success: false
+                    error: AUTH_ERROR
+                    detail: An error occurred while verifying your token. Please try
+                      again.
+                    data: null
+                Fail PLAN_RESTRICTED_FEATURE:
+                  value:
+                    success: false
+                    error: PLAN_RESTRICTED_FEATURE
+                    detail: API feature not available on your plan. Please upgrade
+                      to a paid plan to access the API.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              examples:
+                Fail ENDPOINT_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ENDPOINT_NOT_FOUND
+                    detail: Endpoint not found. Please check the URL and try again.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+        "429":
+          content:
+            application/json:
+              examples:
+                Fail RATE_LIMIT_EXCEEDED:
+                  value:
+                    success: false
+                    error: RATE_LIMIT_EXCEEDED
+                    detail: 300 per 1 minute
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              examples:
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
+                    data: null
+                Fail UNKNOWN_ERROR:
+                  value:
+                    success: false
+                    error: UNKNOWN_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_UNAVAILABLE:
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: We couldn't verify your token right now. Please try again
+                      shortly.
+                    data: null
+                Fail AUTH_UNAVAILABLE (2):
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: There was an error verifying your API key. Please try
+                      again later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: The database is temporarily unavailable. Please try again
+                      shortly.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Service Unavailable
+      security:
+      - ApiKey: []
+      summary: Get Download List
+      tags:
+      - Downloads
+  /v1/api/downloads/search:
+    get:
+      description: |
+        ### Overview
+
+        Searches the user's torrents, usenet downloads and web downloads by name and by file name, and returns the matches newest first. The items have the same fields and the same order as in Get Download List: each has `download_type` (`torrent`, `usenet` or `webdl`), and `files` defaults to false, so items leave out `files` and `expires_at` unless you send `files=true`. Nothing is cached, so results always show the current state of each download.
+
+        ### How the query matches
+
+        - `query` is split into words on whitespace. Every word must appear, in any order, and case is ignored.
+
+        - A word matches any part of the text, as a plain substring. Dots, dashes and underscores are ordinary characters, not word breaks, and `%` and `_` match only themselves.
+
+        - An item matches when its name holds every word, or when the file name of one of its files holds every word.
+
+        - Only the file's own name is searched, not its folder. Downloads with many files that are stored as a single zip only have that zip's name, `{name}.zip`, to match.
+
+        - Hashes, links, paths and tags are not searched. Use `tag` to narrow by tag.
+
+        - `query` must have 1 to 200 characters after trimming spaces, and at most 10 different words. Otherwise, or when `query` is missing, the response is a 422 in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
+
+        ### Filtering and paging
+
+        - `type` can be repeated, and keeps only those download types.
+
+        - `cached` keeps only cached (true) or uncached (false) items.
+
+        - `tag` can be repeated (`?tag=favorite&tag=important`), and keeps items with at least one of the tags, ignoring case.
+
+        - Filters combine with the query by AND. `offset` and `limit` then page through the matches, and a response holds at most `limit` items.
+
+        - A value of the wrong type, such as `type=webdownload` or `cached=maybe`, returns a 422 response in FastAPI's validation error format.
+
+        ### Authorization
+
+        Requires an API key using the Authorization Bearer Header.
+      operationId: search_downloads
+      parameters:
+      - description: Determines how many matching items to skip. Default is 0. Optional.
+        explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          description: How many items to skip.
+          format: int64
+          title: Offset
+          type: integer
+        style: form
+      - description: Determines the number of items to receive per request. Default
+          is 1000. Optional.
+        explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 1000
+          description: How many items to return.
+          format: int64
+          title: Limit
+          type: integer
+        style: form
+      - description: "Include each item's `files` and `expires_at`. Default is false,\
+          \ so the results leave them out unless you set `files=true`. Optional."
+        explode: true
+        in: query
+        name: files
+        required: false
+        schema:
+          default: false
+          description: Include each item's files. Default false.
+          title: Files
+          type: boolean
+        style: form
+      - description: "The words to find in the download's name or in one of its file\
+          \ names, ignoring case. Every word must appear. 1 to 200 characters and\
+          \ at most 10 words. Required."
+        explode: true
+        in: query
+        name: query
+        required: true
+        schema:
+          description: "Words to find in the download's name or in one of its file\
+            \ names, ignoring case. Every word must appear."
+          maxLength: 200
+          minLength: 1
+          title: Query
+          type: string
+        style: form
+      - description: "Searches only these download types, `torrent`, `usenet` or `webdl`.\
+          \ Repeat it for several types. Optional."
+        explode: true
+        in: query
+        name: type
+        required: false
+        schema:
+          description: "Keep only these download types: torrent, usenet, webdl. Repeat\
+            \ the param for several types."
+          items:
+            enum:
+            - torrent
+            - usenet
+            - webdl
+            type: string
+          title: Type
+          type: array
+          default: null
+        style: form
+      - description: Shows only cached (true) or only uncached (false) downloads.
+          Optional.
+        explode: true
+        in: query
+        name: cached
+        required: false
+        schema:
+          description: Keep only cached (true) or uncached (false) items.
+          title: Cached
+          type: boolean
+        style: form
+      - description: "Shows only downloads with at least one of these tags, ignoring\
+          \ case. Repeat it for several tags. Optional."
+        explode: true
+        in: query
+        name: tag
+        required: false
+        schema:
+          description: "Keep only items with at least one of these tags, ignoring\
+            \ case. Repeat the param for several tags."
+          items:
+            type: string
+          title: Tag
+          type: array
+          default: null
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              examples:
+                Success:
+                  value:
+                    success: true
+                    error: null
+                    detail: Downloads found successfully.
+                    data:
+                    - download_type: torrent
+                      id: 812
+                      created_at: 2026-02-13T21:53:15Z
+                      updated_at: 2026-02-13T21:53:34Z
+                      name: Download name
+                      hash: string
+                      magnet: string
+                      download_state: uploading
+                      download_speed: 0
+                      upload_speed: 0
+                      seeds: 0
+                      peers: 0
+                      ratio: 0
+                      eta: 0
+                      progress: 1
+                      size: 0
+                      active: true
+                      cached: true
+                      airlocked: false
+                      private: false
+                      seed_torrent: true
+                      cached_at: 2026-02-13T21:53:34Z
+                      tags:
+                      - favorite
+                    - download_type: usenet
+                      id: 77
+                      created_at: 2026-02-11T09:12:40Z
+                      updated_at: 2026-02-11T09:13:02Z
+                      name: Download Name
+                      hash: string
+                      download_state: completed
+                      download_speed: 0
+                      eta: 0
+                      progress: 1
+                      size: 0
+                      active: false
+                      cached: true
+                      airlocked: false
+                      cached_at: 2026-02-11T09:13:02Z
+                      tags: []
+              schema:
+                $ref: "#/components/schemas/SearchDownloadsResponse"
+          description: Successful Response
+        "401":
+          content:
+            application/json:
+              examples:
+                Fail NO_AUTH:
+                  value:
+                    success: false
+                    error: NO_AUTH
+                    detail: Please provide a valid API token.
+                    data: null
+                Fail BAD_TOKEN:
+                  value:
+                    success: false
+                    error: BAD_TOKEN
+                    detail: Your token is invalid or has expired. Please log in again
+                      or reset your token.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_ERROR:
+                  value:
+                    success: false
+                    error: AUTH_ERROR
+                    detail: An error occurred while verifying your token. Please try
+                      again.
+                    data: null
+                Fail PLAN_RESTRICTED_FEATURE:
+                  value:
+                    success: false
+                    error: PLAN_RESTRICTED_FEATURE
+                    detail: API feature not available on your plan. Please upgrade
+                      to a paid plan to access the API.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              examples:
+                Fail ENDPOINT_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ENDPOINT_NOT_FOUND
+                    detail: Endpoint not found. Please check the URL and try again.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+          description: Validation Error
+        "429":
+          content:
+            application/json:
+              examples:
+                Fail RATE_LIMIT_EXCEEDED:
+                  value:
+                    success: false
+                    error: RATE_LIMIT_EXCEEDED
+                    detail: 300 per 1 minute
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              examples:
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
+                    data: null
+                Fail UNKNOWN_ERROR:
+                  value:
+                    success: false
+                    error: UNKNOWN_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_UNAVAILABLE:
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: We couldn't verify your token right now. Please try again
+                      shortly.
+                    data: null
+                Fail AUTH_UNAVAILABLE (2):
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: There was an error verifying your API key. Please try
+                      again later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: The database is temporarily unavailable. Please try again
+                      shortly.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Service Unavailable
+      security:
+      - ApiKey: []
+      summary: Search Downloads
+      tags:
+      - Downloads
   /v1/api/rss/addrss:
     post:
       description: |
@@ -13099,6 +14752,10 @@ paths:
 
         Gets all of a user's RSS feeds located on their account. Can only be accessed on a Pro (plan: 2) account. Also allows you to get a specific by passing an "id" in the parameters.
 
+        Without an `id`, the `data` key is a list of RSS feeds. With the `id` of one of your feeds, it is that one feed as an object, not a list of one. An `id` that is not one of your feeds answers with an empty list.
+
+        A field that has no value is `null`: `do_regex`, `dont_regex` and `dont_older_than` when the feed does not filter by them, and `status_message` when there is nothing to say.
+
         ##### Type Key
 
         The "type" key in the response is used for showing what type of downloads are spawned from this RSS feed. This affects how the item is downloaded, as well as what is scraped, so make sure it is correct.
@@ -13179,6 +14836,29 @@ paths:
                       scan_interval: 0
                       dont_older_than: 0
                       status_message: string
+                      type: string
+                      state: string
+                      torrent_seeding: 3
+                Success BY ID:
+                  value:
+                    success: true
+                    error: null
+                    detail: Successfully retrieved RSS feeds.
+                    data:
+                      id: 0
+                      created_at: 2026-01-01T00:00:00.000000Z
+                      last_checked: 2026-01-01T00:00:00.000000Z
+                      auth_id: string
+                      name: string
+                      url: https://xxxx
+                      source: https://xxxx
+                      source_name: string
+                      do_regex: null
+                      dont_regex: null
+                      status: string
+                      scan_interval: 0
+                      dont_older_than: null
+                      status_message: null
                       type: string
                       state: string
                       torrent_seeding: 3
@@ -18506,6 +20186,10 @@ paths:
 
         Retrieves all of a user's queued downloads by type. If you want to get all 3 types, "torrent", "usenet" and "webdl" then you will need to run this request 3 times, each with the different type.
 
+        Without an `id`, the `data` key is a list of queued downloads. With an `id`, it is that one queued download as an object, not a list of one.
+
+        A field that has no value is `null`: `torrent_file` when the download was queued from a link, `magnet` when a usenet download was queued from a file, and the overrides when none were given.
+
         ### Authorization
 
         Requires an API key using the Authorization Bearer Header.
@@ -18590,6 +20274,30 @@ paths:
                       type: torrent
                       name_override: string
                       seed_torrent_override: 3
+                    - id: 1
+                      created_at: 2026-03-10T00:10:13Z
+                      magnet: string
+                      torrent_file: null
+                      hash: string
+                      name: string
+                      type: torrent
+                      name_override: null
+                      seed_torrent_override: null
+                Success BY ID:
+                  value:
+                    success: true
+                    error: null
+                    detail: Queued downloads list retrieved successfully.
+                    data:
+                      id: 0
+                      created_at: 2026-03-10T00:10:13Z
+                      magnet: null
+                      torrent_file: string
+                      hash: string
+                      name: string
+                      type: usenet
+                      name_override: null
+                      seed_torrent_override: null
               schema:
                 $ref: "#/components/schemas/GetQueuedDownloadsResponse"
           description: Successful Response
@@ -22686,146 +24394,117 @@ components:
       - detail
       - success
       title: RequestTorrentDownloadLinksPostResponse
+    GetTorrentListResponseDataInner:
+      properties:
+        id:
+          format: int64
+          type: integer
+        auth_id:
+          type: string
+        server:
+          type: number
+        hash:
+          type: string
+        name:
+          type: string
+        magnet:
+          type: string
+          x-torbox-nullable: true
+        size:
+          format: int64
+          type: integer
+        active:
+          type: boolean
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        download_state:
+          type: string
+        seeds:
+          format: int64
+          type: integer
+        peers:
+          format: int64
+          type: integer
+        ratio:
+          type: number
+        progress:
+          type: number
+        download_speed:
+          type: number
+        upload_speed:
+          type: number
+        eta:
+          type: number
+        torrent_file:
+          type: boolean
+        expires_at:
+          type: string
+          x-torbox-nullable: true
+        download_present:
+          type: boolean
+        files:
+          items:
+            $ref: "#/components/schemas/GetTorrentListResponseDataInner_files_inner"
+          type: array
+          x-torbox-nullable: true
+          default: null
+        download_path:
+          type: string
+          x-torbox-nullable: true
+        availability:
+          type: number
+        download_finished:
+          type: boolean
+        tracker:
+          type: string
+          x-torbox-nullable: true
+        total_uploaded:
+          format: int64
+          type: integer
+        total_downloaded:
+          format: int64
+          type: integer
+        cached:
+          type: boolean
+        owner:
+          type: string
+        seed_torrent:
+          type: boolean
+        allow_zipped:
+          type: boolean
+        long_term_seeding:
+          type: boolean
+        tracker_message:
+          type: string
+          x-torbox-nullable: true
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        private:
+          type: boolean
+        alternative_hashes:
+          items:
+            type: string
+          type: array
+          default: null
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
+        airlocked:
+          type: boolean
+      required:
+      - id
+      title: GetTorrentListResponseDataInner
     GetTorrentListResponse:
       example:
         success: true
         error: error
         detail: detail
-        data:
-        - id: 0
-          auth_id: auth_id
-          server: 6.027456183070403
-          hash: hash
-          name: name
-          magnet: magnet
-          size: 1
-          active: true
-          created_at: created_at
-          updated_at: updated_at
-          download_state: download_state
-          seeds: 5
-          peers: 5
-          ratio: 2.3021358869347655
-          progress: 7.061401241503109
-          download_speed: 9.301444243932576
-          upload_speed: 3.616076749251911
-          eta: 2.027123023002322
-          torrent_file: true
-          expires_at: expires_at
-          download_present: true
-          files:
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          download_path: download_path
-          availability: 1.2315135367772556
-          download_finished: true
-          tracker: tracker
-          total_uploaded: 1
-          total_downloaded: 1
-          cached: true
-          owner: owner
-          seed_torrent: true
-          allow_zipped: true
-          long_term_seeding: true
-          tracker_message: tracker_message
-          cached_at: cached_at
-          private: true
-          alternative_hashes:
-          - alternative_hashes
-          - alternative_hashes
-          tags:
-          - tags
-          - tags
-          airlocked: true
-        - id: 0
-          auth_id: auth_id
-          server: 6.027456183070403
-          hash: hash
-          name: name
-          magnet: magnet
-          size: 1
-          active: true
-          created_at: created_at
-          updated_at: updated_at
-          download_state: download_state
-          seeds: 5
-          peers: 5
-          ratio: 2.3021358869347655
-          progress: 7.061401241503109
-          download_speed: 9.301444243932576
-          upload_speed: 3.616076749251911
-          eta: 2.027123023002322
-          torrent_file: true
-          expires_at: expires_at
-          download_present: true
-          files:
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          download_path: download_path
-          availability: 1.2315135367772556
-          download_finished: true
-          tracker: tracker
-          total_uploaded: 1
-          total_downloaded: 1
-          cached: true
-          owner: owner
-          seed_torrent: true
-          allow_zipped: true
-          long_term_seeding: true
-          tracker_message: tracker_message
-          cached_at: cached_at
-          private: true
-          alternative_hashes:
-          - alternative_hashes
-          - alternative_hashes
-          tags:
-          - tags
-          - tags
-          airlocked: true
+        data: ""
       properties:
         success:
           type: boolean
@@ -22834,11 +24513,7 @@ components:
           x-torbox-nullable: true
         detail:
           type: string
-        data:
-          items:
-            $ref: "#/components/schemas/GetTorrentListResponse_data_inner"
-          type: array
-          default: null
+        data: {}
       required:
       - detail
       - success
@@ -23395,118 +25070,85 @@ components:
       - detail
       - success
       title: RequestWebDownloadLinksPostResponse
+    GetWebDownloadListResponseDataInner:
+      properties:
+        id:
+          format: int64
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        auth_id:
+          type: string
+        name:
+          type: string
+        hash:
+          type: string
+        download_state:
+          type: string
+        download_speed:
+          type: number
+        original_url:
+          type: string
+          x-torbox-nullable: true
+        eta:
+          type: number
+        progress:
+          type: number
+        size:
+          format: int64
+          type: integer
+        download_id:
+          format: int64
+          type: integer
+          x-torbox-nullable: true
+        files:
+          items:
+            $ref: "#/components/schemas/GetTorrentListResponseDataInner_files_inner"
+          type: array
+          default: null
+        active:
+          type: boolean
+        cached:
+          type: boolean
+        download_present:
+          type: boolean
+        download_finished:
+          type: boolean
+        expires_at:
+          type: string
+          x-torbox-nullable: true
+        error:
+          type: string
+          x-torbox-nullable: true
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        server:
+          type: number
+          x-torbox-nullable: true
+        alternative_hashes:
+          items:
+            type: string
+          type: array
+          default: null
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
+        airlocked:
+          type: boolean
+      required:
+      - id
+      title: GetWebDownloadListResponseDataInner
     GetWebDownloadListResponse:
       example:
         success: true
         error: error
         detail: detail
-        data:
-        - id: 0
-          created_at: created_at
-          updated_at: updated_at
-          auth_id: auth_id
-          name: name
-          hash: hash
-          download_state: download_state
-          download_speed: 6.027456183070403
-          original_url: original_url
-          eta: 1.4658129805029452
-          progress: 5.962133916683182
-          size: 5
-          download_id: download_id
-          files:
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          active: true
-          cached: true
-          download_present: true
-          download_finished: true
-          expires_at: expires_at
-          error: error
-          cached_at: cached_at
-          server: 2.3021358869347655
-          alternative_hashes:
-          - alternative_hashes
-          - alternative_hashes
-          tags:
-          - tags
-          - tags
-          airlocked: true
-        - id: 0
-          created_at: created_at
-          updated_at: updated_at
-          auth_id: auth_id
-          name: name
-          hash: hash
-          download_state: download_state
-          download_speed: 6.027456183070403
-          original_url: original_url
-          eta: 1.4658129805029452
-          progress: 5.962133916683182
-          size: 5
-          download_id: download_id
-          files:
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          active: true
-          cached: true
-          download_present: true
-          download_finished: true
-          expires_at: expires_at
-          error: error
-          cached_at: cached_at
-          server: 2.3021358869347655
-          alternative_hashes:
-          - alternative_hashes
-          - alternative_hashes
-          tags:
-          - tags
-          - tags
-          airlocked: true
+        data: ""
       properties:
         success:
           type: boolean
@@ -23515,11 +25157,7 @@ components:
           x-torbox-nullable: true
         detail:
           type: string
-        data:
-          items:
-            $ref: "#/components/schemas/GetWebDownloadListResponse_data_inner"
-          type: array
-          default: null
+        data: {}
       required:
       - detail
       - success
@@ -23781,116 +25419,80 @@ components:
       - detail
       - success
       title: RequestUsenetDownloadLinksPostResponse
+    GetUsenetListResponseDataInner:
+      properties:
+        id:
+          format: int64
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        auth_id:
+          type: string
+        name:
+          type: string
+        hash:
+          type: string
+        download_state:
+          type: string
+        download_speed:
+          type: number
+        original_url:
+          type: string
+          x-torbox-nullable: true
+        eta:
+          type: number
+        progress:
+          type: number
+        size:
+          format: int64
+          type: integer
+        download_id:
+          type: string
+        files:
+          items:
+            $ref: "#/components/schemas/GetTorrentListResponseDataInner_files_inner"
+          type: array
+          default: null
+        active:
+          type: boolean
+        cached:
+          type: boolean
+        download_present:
+          type: boolean
+        download_finished:
+          type: boolean
+        expires_at:
+          type: string
+          x-torbox-nullable: true
+        server:
+          type: number
+          x-torbox-nullable: true
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        alternative_hashes:
+          items:
+            type: string
+          type: array
+          default: null
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
+        airlocked:
+          type: boolean
+      required:
+      - id
+      title: GetUsenetListResponseDataInner
     GetUsenetListResponse:
       example:
         success: true
         error: error
         detail: detail
-        data:
-        - id: 0
-          created_at: created_at
-          updated_at: updated_at
-          auth_id: auth_id
-          name: name
-          hash: hash
-          download_state: download_state
-          download_speed: 6.027456183070403
-          original_url: original_url
-          eta: 1.4658129805029452
-          progress: 5.962133916683182
-          size: 5
-          download_id: download_id
-          files:
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          active: true
-          cached: true
-          download_present: true
-          download_finished: true
-          expires_at: expires_at
-          server: 2.3021358869347655
-          cached_at: cached_at
-          alternative_hashes:
-          - alternative_hashes
-          - alternative_hashes
-          tags:
-          - tags
-          - tags
-          airlocked: true
-        - id: 0
-          created_at: created_at
-          updated_at: updated_at
-          auth_id: auth_id
-          name: name
-          hash: hash
-          download_state: download_state
-          download_speed: 6.027456183070403
-          original_url: original_url
-          eta: 1.4658129805029452
-          progress: 5.962133916683182
-          size: 5
-          download_id: download_id
-          files:
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          - id: 4
-            md5: md5
-            hash: hash
-            name: name
-            size: 7
-            zipped: true
-            s3_path: s3_path
-            infected: true
-            mimetype: mimetype
-            short_name: short_name
-            absolute_path: absolute_path
-            opensubtitles_hash: opensubtitles_hash
-          active: true
-          cached: true
-          download_present: true
-          download_finished: true
-          expires_at: expires_at
-          server: 2.3021358869347655
-          cached_at: cached_at
-          alternative_hashes:
-          - alternative_hashes
-          - alternative_hashes
-          tags:
-          - tags
-          - tags
-          airlocked: true
+        data: ""
       properties:
         success:
           type: boolean
@@ -23899,11 +25501,7 @@ components:
           x-torbox-nullable: true
         detail:
           type: string
-        data:
-          items:
-            $ref: "#/components/schemas/GetUsenetListResponse_data_inner"
-          type: array
-          default: null
+        data: {}
       required:
       - detail
       - success
@@ -24045,6 +25643,154 @@ components:
       - detail
       - success
       title: EditUsenetItemResponse
+    GetDownloadListResponse:
+      example:
+        success: true
+        error: error
+        detail: detail
+        data:
+        - download_type: download_type
+          id: 0
+          created_at: created_at
+          updated_at: updated_at
+          name: name
+          hash: hash
+          download_state: download_state
+          download_speed: 6.027456183070403
+          eta: 1.4658129805029452
+          progress: 5.962133916683182
+          size: 5
+          active: true
+          cached: true
+          airlocked: true
+          cached_at: cached_at
+          tags:
+          - tags
+          - tags
+          magnet: magnet
+          upload_speed: 2.3021358869347655
+          seeds: 7
+          peers: 9
+          ratio: 3.616076749251911
+          private: true
+          seed_torrent: true
+          original_url: original_url
+        - download_type: download_type
+          id: 0
+          created_at: created_at
+          updated_at: updated_at
+          name: name
+          hash: hash
+          download_state: download_state
+          download_speed: 6.027456183070403
+          eta: 1.4658129805029452
+          progress: 5.962133916683182
+          size: 5
+          active: true
+          cached: true
+          airlocked: true
+          cached_at: cached_at
+          tags:
+          - tags
+          - tags
+          magnet: magnet
+          upload_speed: 2.3021358869347655
+          seeds: 7
+          peers: 9
+          ratio: 3.616076749251911
+          private: true
+          seed_torrent: true
+          original_url: original_url
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          x-torbox-nullable: true
+        detail:
+          type: string
+        data:
+          items:
+            $ref: "#/components/schemas/GetDownloadListResponse_data_inner"
+          type: array
+          default: null
+      required:
+      - detail
+      - success
+      title: GetDownloadListResponse
+    SearchDownloadsResponse:
+      example:
+        success: true
+        error: error
+        detail: detail
+        data:
+        - download_type: download_type
+          id: 0
+          created_at: created_at
+          updated_at: updated_at
+          name: name
+          hash: hash
+          magnet: magnet
+          download_state: download_state
+          download_speed: 6.027456183070403
+          upload_speed: 1.4658129805029452
+          seeds: 5
+          peers: 5
+          ratio: 2.3021358869347655
+          eta: 7.061401241503109
+          progress: 9.301444243932576
+          size: 3
+          active: true
+          cached: true
+          airlocked: true
+          private: true
+          seed_torrent: true
+          cached_at: cached_at
+          tags:
+          - tags
+          - tags
+        - download_type: download_type
+          id: 0
+          created_at: created_at
+          updated_at: updated_at
+          name: name
+          hash: hash
+          magnet: magnet
+          download_state: download_state
+          download_speed: 6.027456183070403
+          upload_speed: 1.4658129805029452
+          seeds: 5
+          peers: 5
+          ratio: 2.3021358869347655
+          eta: 7.061401241503109
+          progress: 9.301444243932576
+          size: 3
+          active: true
+          cached: true
+          airlocked: true
+          private: true
+          seed_torrent: true
+          cached_at: cached_at
+          tags:
+          - tags
+          - tags
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          x-torbox-nullable: true
+        detail:
+          type: string
+        data:
+          items:
+            $ref: "#/components/schemas/SearchDownloadsResponse_data_inner"
+          type: array
+          default: null
+      required:
+      - detail
+      - success
+      title: SearchDownloadsResponse
     AddRssFeedResponse:
       example:
         success: true
@@ -24102,46 +25848,56 @@ components:
       - detail
       - success
       title: EditRssFeedResponse
+    GetUserRssFeedsResponseDataInner:
+      properties:
+        id:
+          format: int64
+          type: integer
+        created_at:
+          type: string
+        last_checked:
+          type: string
+        auth_id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+        source:
+          type: string
+        source_name:
+          type: string
+        do_regex:
+          type: string
+          x-torbox-nullable: true
+        dont_regex:
+          type: string
+          x-torbox-nullable: true
+        status:
+          type: string
+        scan_interval:
+          type: number
+        dont_older_than:
+          type: number
+          x-torbox-nullable: true
+        status_message:
+          type: string
+          x-torbox-nullable: true
+        type:
+          type: string
+        state:
+          type: string
+        torrent_seeding:
+          type: number
+      required:
+      - id
+      title: GetUserRssFeedsResponseDataInner
     GetUserRssFeedsResponse:
       example:
         success: true
         error: error
         detail: detail
-        data:
-        - id: 0
-          created_at: created_at
-          last_checked: last_checked
-          auth_id: auth_id
-          name: name
-          url: url
-          source: source
-          source_name: source_name
-          do_regex: do_regex
-          dont_regex: dont_regex
-          status: status
-          scan_interval: 6.027456183070403
-          dont_older_than: 1.4658129805029452
-          status_message: status_message
-          type: type
-          state: state
-          torrent_seeding: 5.962133916683182
-        - id: 0
-          created_at: created_at
-          last_checked: last_checked
-          auth_id: auth_id
-          name: name
-          url: url
-          source: source
-          source_name: source_name
-          do_regex: do_regex
-          dont_regex: dont_regex
-          status: status
-          scan_interval: 6.027456183070403
-          dont_older_than: 1.4658129805029452
-          status_message: status_message
-          type: type
-          state: state
-          torrent_seeding: 5.962133916683182
+        data: ""
       properties:
         success:
           type: boolean
@@ -24150,11 +25906,7 @@ components:
           x-torbox-nullable: true
         detail:
           type: string
-        data:
-          items:
-            $ref: "#/components/schemas/GetUserRssFeedsResponse_data_inner"
-          type: array
-          default: null
+        data: {}
       required:
       - detail
       - success
@@ -25095,30 +26847,41 @@ components:
       - detail
       - success
       title: RefreshVendorUsersResponse
+    GetQueuedDownloadsResponseDataInner:
+      properties:
+        id:
+          format: int64
+          type: integer
+        created_at:
+          type: string
+        magnet:
+          type: string
+          x-torbox-nullable: true
+        torrent_file:
+          type: string
+          x-torbox-nullable: true
+        hash:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        name_override:
+          type: string
+          x-torbox-nullable: true
+        seed_torrent_override:
+          format: int64
+          type: integer
+          x-torbox-nullable: true
+      required:
+      - id
+      title: GetQueuedDownloadsResponseDataInner
     GetQueuedDownloadsResponse:
       example:
         success: true
         error: error
         detail: detail
-        data:
-        - id: 0
-          created_at: created_at
-          magnet: magnet
-          torrent_file: torrent_file
-          hash: hash
-          name: name
-          type: type
-          name_override: name_override
-          seed_torrent_override: 6
-        - id: 0
-          created_at: created_at
-          magnet: magnet
-          torrent_file: torrent_file
-          hash: hash
-          name: name
-          type: type
-          name_override: name_override
-          seed_torrent_override: 6
+        data: ""
       properties:
         success:
           type: boolean
@@ -25127,11 +26890,7 @@ components:
           x-torbox-nullable: true
         detail:
           type: string
-        data:
-          items:
-            $ref: "#/components/schemas/GetQueuedDownloadsResponse_data_inner"
-          type: array
-          default: null
+        data: {}
       required:
       - detail
       - success
@@ -26005,26 +27764,14 @@ components:
         url:
           type: string
         error: {}
-    GetTorrentListResponse_data_inner_files_inner:
-      example:
-        id: 4
-        md5: md5
-        hash: hash
-        name: name
-        size: 7
-        zipped: true
-        s3_path: s3_path
-        infected: true
-        mimetype: mimetype
-        short_name: short_name
-        absolute_path: absolute_path
-        opensubtitles_hash: opensubtitles_hash
+    GetTorrentListResponseDataInner_files_inner:
       properties:
         id:
           format: int64
           type: integer
         md5:
           type: string
+          x-torbox-nullable: true
         hash:
           type: string
         name:
@@ -26046,169 +27793,7 @@ components:
           type: string
         opensubtitles_hash:
           type: string
-    GetTorrentListResponse_data_inner:
-      example:
-        id: 0
-        auth_id: auth_id
-        server: 6.027456183070403
-        hash: hash
-        name: name
-        magnet: magnet
-        size: 1
-        active: true
-        created_at: created_at
-        updated_at: updated_at
-        download_state: download_state
-        seeds: 5
-        peers: 5
-        ratio: 2.3021358869347655
-        progress: 7.061401241503109
-        download_speed: 9.301444243932576
-        upload_speed: 3.616076749251911
-        eta: 2.027123023002322
-        torrent_file: true
-        expires_at: expires_at
-        download_present: true
-        files:
-        - id: 4
-          md5: md5
-          hash: hash
-          name: name
-          size: 7
-          zipped: true
-          s3_path: s3_path
-          infected: true
-          mimetype: mimetype
-          short_name: short_name
-          absolute_path: absolute_path
-          opensubtitles_hash: opensubtitles_hash
-        - id: 4
-          md5: md5
-          hash: hash
-          name: name
-          size: 7
-          zipped: true
-          s3_path: s3_path
-          infected: true
-          mimetype: mimetype
-          short_name: short_name
-          absolute_path: absolute_path
-          opensubtitles_hash: opensubtitles_hash
-        download_path: download_path
-        availability: 1.2315135367772556
-        download_finished: true
-        tracker: tracker
-        total_uploaded: 1
-        total_downloaded: 1
-        cached: true
-        owner: owner
-        seed_torrent: true
-        allow_zipped: true
-        long_term_seeding: true
-        tracker_message: tracker_message
-        cached_at: cached_at
-        private: true
-        alternative_hashes:
-        - alternative_hashes
-        - alternative_hashes
-        tags:
-        - tags
-        - tags
-        airlocked: true
-      properties:
-        id:
-          format: int64
-          type: integer
-        auth_id:
-          type: string
-        server:
-          type: number
-        hash:
-          type: string
-        name:
-          type: string
-        magnet:
-          type: string
-        size:
-          format: int64
-          type: integer
-        active:
-          type: boolean
-        created_at:
-          type: string
-        updated_at:
-          type: string
-        download_state:
-          type: string
-        seeds:
-          format: int64
-          type: integer
-        peers:
-          format: int64
-          type: integer
-        ratio:
-          type: number
-        progress:
-          type: number
-        download_speed:
-          type: number
-        upload_speed:
-          type: number
-        eta:
-          type: number
-        torrent_file:
-          type: boolean
-        expires_at:
-          type: string
-        download_present:
-          type: boolean
-        files:
-          items:
-            $ref: "#/components/schemas/GetTorrentListResponse_data_inner_files_inner"
-          type: array
-          default: null
-        download_path:
-          type: string
-        availability:
-          type: number
-        download_finished:
-          type: boolean
-        tracker:
-          type: string
-        total_uploaded:
-          format: int64
-          type: integer
-        total_downloaded:
-          format: int64
-          type: integer
-        cached:
-          type: boolean
-        owner:
-          type: string
-        seed_torrent:
-          type: boolean
-        allow_zipped:
-          type: boolean
-        long_term_seeding:
-          type: boolean
-        tracker_message:
-          type: string
-        cached_at:
-          type: string
-        private:
-          type: boolean
-        alternative_hashes:
-          items:
-            type: string
-          type: array
-          default: null
-        tags:
-          items:
-            type: string
-          type: array
-          default: null
-        airlocked:
-          type: boolean
+          x-torbox-nullable: true
     GetTorrentInfoResponse_data_files_inner:
       example:
         name: name
@@ -26470,123 +28055,6 @@ components:
             type: string
           type: array
           default: null
-    GetWebDownloadListResponse_data_inner:
-      example:
-        id: 0
-        created_at: created_at
-        updated_at: updated_at
-        auth_id: auth_id
-        name: name
-        hash: hash
-        download_state: download_state
-        download_speed: 6.027456183070403
-        original_url: original_url
-        eta: 1.4658129805029452
-        progress: 5.962133916683182
-        size: 5
-        download_id: download_id
-        files:
-        - id: 4
-          md5: md5
-          hash: hash
-          name: name
-          size: 7
-          zipped: true
-          s3_path: s3_path
-          infected: true
-          mimetype: mimetype
-          short_name: short_name
-          absolute_path: absolute_path
-          opensubtitles_hash: opensubtitles_hash
-        - id: 4
-          md5: md5
-          hash: hash
-          name: name
-          size: 7
-          zipped: true
-          s3_path: s3_path
-          infected: true
-          mimetype: mimetype
-          short_name: short_name
-          absolute_path: absolute_path
-          opensubtitles_hash: opensubtitles_hash
-        active: true
-        cached: true
-        download_present: true
-        download_finished: true
-        expires_at: expires_at
-        error: error
-        cached_at: cached_at
-        server: 2.3021358869347655
-        alternative_hashes:
-        - alternative_hashes
-        - alternative_hashes
-        tags:
-        - tags
-        - tags
-        airlocked: true
-      properties:
-        id:
-          format: int64
-          type: integer
-        created_at:
-          type: string
-        updated_at:
-          type: string
-        auth_id:
-          type: string
-        name:
-          type: string
-        hash:
-          type: string
-        download_state:
-          type: string
-        download_speed:
-          type: number
-        original_url:
-          type: string
-        eta:
-          type: number
-        progress:
-          type: number
-        size:
-          format: int64
-          type: integer
-        download_id:
-          type: string
-        files:
-          items:
-            $ref: "#/components/schemas/GetTorrentListResponse_data_inner_files_inner"
-          type: array
-          default: null
-        active:
-          type: boolean
-        cached:
-          type: boolean
-        download_present:
-          type: boolean
-        download_finished:
-          type: boolean
-        expires_at:
-          type: string
-        error:
-          type: string
-        cached_at:
-          type: string
-        server:
-          type: number
-        alternative_hashes:
-          items:
-            type: string
-          type: array
-          default: null
-        tags:
-          items:
-            type: string
-          type: array
-          default: null
-        airlocked:
-          type: boolean
     GetHosterListResponse_data_inner:
       example:
         id: 0
@@ -26657,120 +28125,6 @@ components:
           type: integer
         auth_id:
           type: string
-    GetUsenetListResponse_data_inner:
-      example:
-        id: 0
-        created_at: created_at
-        updated_at: updated_at
-        auth_id: auth_id
-        name: name
-        hash: hash
-        download_state: download_state
-        download_speed: 6.027456183070403
-        original_url: original_url
-        eta: 1.4658129805029452
-        progress: 5.962133916683182
-        size: 5
-        download_id: download_id
-        files:
-        - id: 4
-          md5: md5
-          hash: hash
-          name: name
-          size: 7
-          zipped: true
-          s3_path: s3_path
-          infected: true
-          mimetype: mimetype
-          short_name: short_name
-          absolute_path: absolute_path
-          opensubtitles_hash: opensubtitles_hash
-        - id: 4
-          md5: md5
-          hash: hash
-          name: name
-          size: 7
-          zipped: true
-          s3_path: s3_path
-          infected: true
-          mimetype: mimetype
-          short_name: short_name
-          absolute_path: absolute_path
-          opensubtitles_hash: opensubtitles_hash
-        active: true
-        cached: true
-        download_present: true
-        download_finished: true
-        expires_at: expires_at
-        server: 2.3021358869347655
-        cached_at: cached_at
-        alternative_hashes:
-        - alternative_hashes
-        - alternative_hashes
-        tags:
-        - tags
-        - tags
-        airlocked: true
-      properties:
-        id:
-          format: int64
-          type: integer
-        created_at:
-          type: string
-        updated_at:
-          type: string
-        auth_id:
-          type: string
-        name:
-          type: string
-        hash:
-          type: string
-        download_state:
-          type: string
-        download_speed:
-          type: number
-        original_url:
-          type: string
-        eta:
-          type: number
-        progress:
-          type: number
-        size:
-          format: int64
-          type: integer
-        download_id:
-          type: string
-        files:
-          items:
-            $ref: "#/components/schemas/GetTorrentListResponse_data_inner_files_inner"
-          type: array
-          default: null
-        active:
-          type: boolean
-        cached:
-          type: boolean
-        download_present:
-          type: boolean
-        download_finished:
-          type: boolean
-        expires_at:
-          type: string
-        server:
-          type: number
-        cached_at:
-          type: string
-        alternative_hashes:
-          items:
-            type: string
-          type: array
-          default: null
-        tags:
-          items:
-            type: string
-          type: array
-          default: null
-        airlocked:
-          type: boolean
     GetNewsServerConnectionInformationResponse_data:
       example:
         host: host
@@ -26821,61 +28175,172 @@ components:
           type: string
         password:
           type: string
-    GetUserRssFeedsResponse_data_inner:
+    GetDownloadListResponse_data_inner:
       example:
+        download_type: download_type
         id: 0
         created_at: created_at
-        last_checked: last_checked
-        auth_id: auth_id
+        updated_at: updated_at
         name: name
-        url: url
-        source: source
-        source_name: source_name
-        do_regex: do_regex
-        dont_regex: dont_regex
-        status: status
-        scan_interval: 6.027456183070403
-        dont_older_than: 1.4658129805029452
-        status_message: status_message
-        type: type
-        state: state
-        torrent_seeding: 5.962133916683182
+        hash: hash
+        download_state: download_state
+        download_speed: 6.027456183070403
+        eta: 1.4658129805029452
+        progress: 5.962133916683182
+        size: 5
+        active: true
+        cached: true
+        airlocked: true
+        cached_at: cached_at
+        tags:
+        - tags
+        - tags
+        magnet: magnet
+        upload_speed: 2.3021358869347655
+        seeds: 7
+        peers: 9
+        ratio: 3.616076749251911
+        private: true
+        seed_torrent: true
+        original_url: original_url
       properties:
+        download_type:
+          type: string
         id:
           format: int64
           type: integer
         created_at:
           type: string
-        last_checked:
-          type: string
-        auth_id:
+        updated_at:
           type: string
         name:
           type: string
-        url:
+        hash:
           type: string
-        source:
+        download_state:
           type: string
-        source_name:
-          type: string
-        do_regex:
-          type: string
-        dont_regex:
-          type: string
-        status:
-          type: string
-        scan_interval:
+        download_speed:
           type: number
-        dont_older_than:
+        eta:
           type: number
-        status_message:
-          type: string
-        type:
-          type: string
-        state:
-          type: string
-        torrent_seeding:
+        progress:
           type: number
+        size:
+          format: int64
+          type: integer
+        active:
+          type: boolean
+        cached:
+          type: boolean
+        airlocked:
+          type: boolean
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
+        magnet:
+          type: string
+        upload_speed:
+          type: number
+        seeds:
+          format: int64
+          type: integer
+        peers:
+          format: int64
+          type: integer
+        ratio:
+          type: number
+        private:
+          type: boolean
+        seed_torrent:
+          type: boolean
+        original_url:
+          type: string
+    SearchDownloadsResponse_data_inner:
+      example:
+        download_type: download_type
+        id: 0
+        created_at: created_at
+        updated_at: updated_at
+        name: name
+        hash: hash
+        magnet: magnet
+        download_state: download_state
+        download_speed: 6.027456183070403
+        upload_speed: 1.4658129805029452
+        seeds: 5
+        peers: 5
+        ratio: 2.3021358869347655
+        eta: 7.061401241503109
+        progress: 9.301444243932576
+        size: 3
+        active: true
+        cached: true
+        airlocked: true
+        private: true
+        seed_torrent: true
+        cached_at: cached_at
+        tags:
+        - tags
+        - tags
+      properties:
+        download_type:
+          type: string
+        id:
+          format: int64
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        name:
+          type: string
+        hash:
+          type: string
+        magnet:
+          type: string
+        download_state:
+          type: string
+        download_speed:
+          type: number
+        upload_speed:
+          type: number
+        seeds:
+          format: int64
+          type: integer
+        peers:
+          format: int64
+          type: integer
+        ratio:
+          type: number
+        eta:
+          type: number
+        progress:
+          type: number
+        size:
+          format: int64
+          type: integer
+        active:
+          type: boolean
+        cached:
+          type: boolean
+        airlocked:
+          type: boolean
+        private:
+          type: boolean
+        seed_torrent:
+          type: boolean
+        cached_at:
+          type: string
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
     GetRssFeedItemsResponse_data_inner:
       example:
         id: 0
@@ -27836,38 +29301,6 @@ components:
           format: int64
           type: integer
       x-torbox-nullable: true
-    GetQueuedDownloadsResponse_data_inner:
-      example:
-        id: 0
-        created_at: created_at
-        magnet: magnet
-        torrent_file: torrent_file
-        hash: hash
-        name: name
-        type: type
-        name_override: name_override
-        seed_torrent_override: 6
-      properties:
-        id:
-          format: int64
-          type: integer
-        created_at:
-          type: string
-        magnet:
-          type: string
-        torrent_file:
-          type: string
-        hash:
-          type: string
-        name:
-          type: string
-        type:
-          type: string
-        name_override:
-          type: string
-        seed_torrent_override:
-          format: int64
-          type: integer
     GetTagsResponse_data_string:
       example:
         id: 0

@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**Id** | Pointer to **int64** |  | [optional] 
+**Id** | **int64** |  | 
 **AuthId** | Pointer to **string** |  | [optional] 
 **Server** | Pointer to **float32** |  | [optional] 
 **Hash** | Pointer to **string** |  | [optional] 
@@ -48,7 +48,7 @@ Name | Type | Description | Notes
 
 ### NewGetTorrentListResponseDataInner
 
-`func NewGetTorrentListResponseDataInner() *GetTorrentListResponseDataInner`
+`func NewGetTorrentListResponseDataInner(id int64, ) *GetTorrentListResponseDataInner`
 
 NewGetTorrentListResponseDataInner instantiates a new GetTorrentListResponseDataInner object
 This constructor will assign default values to properties that have it defined,
@@ -82,11 +82,6 @@ and a boolean to check if the value has been set.
 
 SetId sets Id field to given value.
 
-### HasId
-
-`func (o *GetTorrentListResponseDataInner) HasId() bool`
-
-HasId returns a boolean if a field has been set.
 
 ### GetAuthId
 

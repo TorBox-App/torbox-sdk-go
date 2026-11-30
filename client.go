@@ -52,6 +52,8 @@ type APIClient struct {
 
 	AssistantAPI *AssistantAPIService
 
+	DownloadsAPI *DownloadsAPIService
+
 	GeneralAPI *GeneralAPIService
 
 	IntegrationsAPI *IntegrationsAPIService
@@ -94,6 +96,7 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 
 	// API Services
 	c.AssistantAPI = (*AssistantAPIService)(&c.common)
+	c.DownloadsAPI = (*DownloadsAPIService)(&c.common)
 	c.GeneralAPI = (*GeneralAPIService)(&c.common)
 	c.IntegrationsAPI = (*IntegrationsAPIService)(&c.common)
 	c.NotificationsAPI = (*NotificationsAPIService)(&c.common)

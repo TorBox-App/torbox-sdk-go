@@ -24,7 +24,7 @@ type GetQueuedDownloadsResponse struct {
 	Success bool `json:"success"`
 	Error *string `json:"error,omitempty"`
 	Detail string `json:"detail"`
-	Data []GetQueuedDownloadsResponseDataInner `json:"data,omitempty"`
+	Data interface{} `json:"data,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -129,10 +129,10 @@ func (o *GetQueuedDownloadsResponse) SetDetail(v string) {
 	o.Detail = v
 }
 
-// GetData returns the Data field value if set, zero value otherwise.
-func (o *GetQueuedDownloadsResponse) GetData() []GetQueuedDownloadsResponseDataInner {
-	if o == nil || IsNil(o.Data) {
-		var ret []GetQueuedDownloadsResponseDataInner
+// GetData returns the Data field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *GetQueuedDownloadsResponse) GetData() interface{} {
+	if o == nil {
+		var ret interface{}
 		return ret
 	}
 	return o.Data
@@ -140,11 +140,12 @@ func (o *GetQueuedDownloadsResponse) GetData() []GetQueuedDownloadsResponseDataI
 
 // GetDataOk returns a tuple with the Data field value if set, nil otherwise
 // and a boolean to check if the value has been set.
-func (o *GetQueuedDownloadsResponse) GetDataOk() ([]GetQueuedDownloadsResponseDataInner, bool) {
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *GetQueuedDownloadsResponse) GetDataOk() (*interface{}, bool) {
 	if o == nil || IsNil(o.Data) {
 		return nil, false
 	}
-	return o.Data, true
+	return &o.Data, true
 }
 
 // HasData returns a boolean if a field has been set.
@@ -156,8 +157,8 @@ func (o *GetQueuedDownloadsResponse) HasData() bool {
 	return false
 }
 
-// SetData gets a reference to the given []GetQueuedDownloadsResponseDataInner and assigns it to the Data field.
-func (o *GetQueuedDownloadsResponse) SetData(v []GetQueuedDownloadsResponseDataInner) {
+// SetData gets a reference to the given interface{} and assigns it to the Data field.
+func (o *GetQueuedDownloadsResponse) SetData(v interface{}) {
 	o.Data = v
 }
 
@@ -176,7 +177,7 @@ func (o GetQueuedDownloadsResponse) ToMap() (map[string]interface{}, error) {
 		toSerialize["error"] = o.Error
 	}
 	toSerialize["detail"] = o.Detail
-	if !IsNil(o.Data) {
+	if o.Data != nil {
 		toSerialize["data"] = o.Data
 	}
 

@@ -24,7 +24,7 @@ type GetWebDownloadListResponse struct {
 	Success bool `json:"success"`
 	Error *string `json:"error,omitempty"`
 	Detail string `json:"detail"`
-	Data []GetWebDownloadListResponseDataInner `json:"data,omitempty"`
+	Data interface{} `json:"data,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -129,10 +129,10 @@ func (o *GetWebDownloadListResponse) SetDetail(v string) {
 	o.Detail = v
 }
 
-// GetData returns the Data field value if set, zero value otherwise.
-func (o *GetWebDownloadListResponse) GetData() []GetWebDownloadListResponseDataInner {
-	if o == nil || IsNil(o.Data) {
-		var ret []GetWebDownloadListResponseDataInner
+// GetData returns the Data field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *GetWebDownloadListResponse) GetData() interface{} {
+	if o == nil {
+		var ret interface{}
 		return ret
 	}
 	return o.Data
@@ -140,11 +140,12 @@ func (o *GetWebDownloadListResponse) GetData() []GetWebDownloadListResponseDataI
 
 // GetDataOk returns a tuple with the Data field value if set, nil otherwise
 // and a boolean to check if the value has been set.
-func (o *GetWebDownloadListResponse) GetDataOk() ([]GetWebDownloadListResponseDataInner, bool) {
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *GetWebDownloadListResponse) GetDataOk() (*interface{}, bool) {
 	if o == nil || IsNil(o.Data) {
 		return nil, false
 	}
-	return o.Data, true
+	return &o.Data, true
 }
 
 // HasData returns a boolean if a field has been set.
@@ -156,8 +157,8 @@ func (o *GetWebDownloadListResponse) HasData() bool {
 	return false
 }
 
-// SetData gets a reference to the given []GetWebDownloadListResponseDataInner and assigns it to the Data field.
-func (o *GetWebDownloadListResponse) SetData(v []GetWebDownloadListResponseDataInner) {
+// SetData gets a reference to the given interface{} and assigns it to the Data field.
+func (o *GetWebDownloadListResponse) SetData(v interface{}) {
 	o.Data = v
 }
 
@@ -176,7 +177,7 @@ func (o GetWebDownloadListResponse) ToMap() (map[string]interface{}, error) {
 		toSerialize["error"] = o.Error
 	}
 	toSerialize["detail"] = o.Detail
-	if !IsNil(o.Data) {
+	if o.Data != nil {
 		toSerialize["data"] = o.Data
 	}
 
