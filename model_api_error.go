@@ -27,7 +27,7 @@ type ApiError struct {
 	Error string `json:"error"`
 	// What went wrong, in words.
 	Detail string `json:"detail"`
-	// Extra data for some errors, usually null.
+	// Extra data for some errors, usually null. For `VALIDATION_ERROR` it is the list of problems, each with `loc`, `msg` and `type`.
 	Data interface{} `json:"data,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
