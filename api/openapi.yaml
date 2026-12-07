@@ -169,7 +169,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -625,7 +625,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -835,7 +835,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -972,7 +972,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -1091,7 +1091,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -1254,7 +1254,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -1858,7 +1858,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -2138,7 +2138,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -2361,7 +2361,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -2576,12 +2576,6 @@ paths:
                     detail: Download could not be queued due to bad hash. Please provide
                       a new download.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -2664,7 +2658,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -2867,12 +2861,6 @@ paths:
                     detail: Torrent file is too large. Please provide a torrent file
                       smaller than 100MB.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -2934,7 +2922,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -3136,7 +3124,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -3275,19 +3263,6 @@ paths:
         Requires an API key using the Authorization Bearer Header.
       operationId: get_queued_torrents
       responses:
-        "401":
-          content:
-            application/json:
-              examples:
-                Fail NO_AUTH:
-                  value:
-                    success: false
-                    error: NO_AUTH
-                    detail: Please provide a valid API token.
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Unauthorized
         "404":
           content:
             application/json:
@@ -3328,19 +3303,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Too Many Requests
-        "500":
-          content:
-            application/json:
-              examples:
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Internal Server Error
       security:
       - ApiKey: []
       summary: Get Queued Torrents
@@ -3359,19 +3321,6 @@ paths:
         Requires an API key using the Authorization Bearer Header.
       operationId: control_queued_torrents
       responses:
-        "401":
-          content:
-            application/json:
-              examples:
-                Fail NO_AUTH:
-                  value:
-                    success: false
-                    error: NO_AUTH
-                    detail: Please provide a valid API token.
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Unauthorized
         "404":
           content:
             application/json:
@@ -3412,19 +3361,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Too Many Requests
-        "500":
-          content:
-            application/json:
-              examples:
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Internal Server Error
       security:
       - ApiKey: []
       summary: Control Queued Torrents
@@ -3592,7 +3528,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -3818,7 +3754,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -4044,7 +3980,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -4164,7 +4100,7 @@ paths:
 
         - `id` ignores every filter.
 
-        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
 
         ### Authorization
 
@@ -4697,27 +4633,8 @@ paths:
         "422":
           content:
             application/json:
-              examples:
-                Fail VALIDATION_ERROR:
-                  value:
-                    success: false
-                    error: VALIDATION_ERROR
-                    detail: The request contains invalid values. See data for each
-                      problem.
-                    data:
-                    - type: literal_error
-                      loc:
-                      - query
-                      - tag_match
-                      msg: Input should be 'any' or 'all'
-                    - type: string_pattern_mismatch
-                      loc:
-                      - query
-                      - size
-                      - 0
-                      msg: "String should match pattern '^(gt|gte|lt|lte|eq):\\d{1,18}$'"
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -4970,7 +4887,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -5213,7 +5130,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -5409,7 +5326,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -5511,7 +5428,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -5522,12 +5439,6 @@ paths:
                     success: false
                     error: RATE_LIMIT_EXCEEDED
                     detail: 300 per 1 minute
-                    data: null
-                Fail RATE_LIMIT_EXCEEDED (2):
-                  value:
-                    success: false
-                    error: RATE_LIMIT_EXCEEDED
-                    detail: 60 per 1 minute
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -5681,7 +5592,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -5883,12 +5794,6 @@ paths:
                     error: BOZO_TORRENT
                     detail: Invalid torrent. Please try again.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -5909,7 +5814,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -6145,7 +6050,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -6272,19 +6177,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Too Many Requests
-        "500":
-          content:
-            application/json:
-              examples:
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Internal Server Error
         "502":
           content:
             text/html:
@@ -6357,12 +6249,6 @@ paths:
                     error: DATABASE_ERROR
                     detail: There was an error getting the stats. Please try again
                       later.
-                    data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -6562,7 +6448,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -6731,7 +6617,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -7017,7 +6903,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -7302,7 +7188,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -7545,7 +7431,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -7692,7 +7578,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -7707,19 +7593,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Too Many Requests
-        "500":
-          content:
-            application/json:
-              examples:
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Internal Server Error
       summary: Get Speedtest Files
       tags:
       - General
@@ -7800,12 +7673,6 @@ paths:
                     detail: Download could not be queued due to bad hash. Please provide
                       a new download.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -7891,7 +7758,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -8032,19 +7899,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AsyncCreateWebDownloadResponse"
           description: Successful Response
-        "400":
-          content:
-            application/json:
-              examples:
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Bad Request
         "401":
           content:
             application/json:
@@ -8103,7 +7957,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -8282,7 +8136,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -8502,7 +8356,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -8718,7 +8572,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -8920,7 +8774,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -8999,7 +8853,7 @@ paths:
 
         - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.
 
-        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
 
         ### Authorization
 
@@ -9395,21 +9249,8 @@ paths:
         "422":
           content:
             application/json:
-              examples:
-                Fail VALIDATION_ERROR:
-                  value:
-                    success: false
-                    error: VALIDATION_ERROR
-                    detail: The request contains invalid values. See data for each
-                      problem.
-                    data:
-                    - type: literal_error
-                      loc:
-                      - query
-                      - tag_match
-                      msg: Input should be 'any' or 'all'
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -9672,7 +9513,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -9924,7 +9765,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -10182,19 +10023,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Too Many Requests
-        "500":
-          content:
-            application/json:
-              examples:
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Internal Server Error
         "503":
           content:
             application/json:
@@ -10401,7 +10229,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -10596,12 +10424,6 @@ paths:
                     detail: Download could not be queued due to bad hash. Please provide
                       a new download.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -10700,7 +10522,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -10878,12 +10700,6 @@ paths:
                     error: TOO_MUCH_DATA
                     detail: File size is too large. Please provide a file under 100MB.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -10945,7 +10761,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -11123,7 +10939,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -11350,7 +11166,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -11567,7 +11383,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -11770,7 +11586,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -11850,7 +11666,7 @@ paths:
 
         - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.
 
-        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
 
         ### Authorization
 
@@ -12244,21 +12060,8 @@ paths:
         "422":
           content:
             application/json:
-              examples:
-                Fail VALIDATION_ERROR:
-                  value:
-                    success: false
-                    error: VALIDATION_ERROR
-                    detail: The request contains invalid values. See data for each
-                      problem.
-                    data:
-                    - type: literal_error
-                      loc:
-                      - query
-                      - tag_match
-                      msg: Input should be 'any' or 'all'
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -12521,7 +12324,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -12758,7 +12561,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -12882,19 +12685,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Too Many Requests
-        "500":
-          content:
-            application/json:
-              examples:
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
-              schema:
-                $ref: "#/components/schemas/ApiError"
-          description: Internal Server Error
       summary: Get News Server Connection Information
       tags:
       - Usenet
@@ -13431,7 +13221,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -13536,7 +13326,7 @@ paths:
 
         - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) are not available here and are ignored. Use Get Torrent List for them.
 
-        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field), `type=webdownload` or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.
+        - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field), `type=webdownload` or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
 
         ### Authorization
 
@@ -13958,22 +13748,8 @@ paths:
         "422":
           content:
             application/json:
-              examples:
-                Fail VALIDATION_ERROR:
-                  value:
-                    success: false
-                    error: VALIDATION_ERROR
-                    detail: The request contains invalid values. See data for each
-                      problem.
-                    data:
-                    - type: literal_error
-                      loc:
-                      - query
-                      - type
-                      - 0
-                      msg: "Input should be 'torrent', 'usenet' or 'webdl'"
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -14061,7 +13837,7 @@ paths:
 
         - Hashes, links, paths and tags are not searched. Use `tag` to narrow by tag.
 
-        - `query` must have 1 to 200 characters after trimming spaces, and at most 10 different words. Otherwise, or when `query` is missing, the response is a 422 `VALIDATION_ERROR`, with each problem in `data`.
+        - `query` must have 1 to 200 characters after trimming spaces, and at most 10 different words. Otherwise, or when `query` is missing, the response is a 422 in FastAPI's validation error format (`{"detail": [...]}`), not the usual response.
 
         ### Filtering and paging
 
@@ -14073,7 +13849,7 @@ paths:
 
         - Filters combine with the query by AND. `offset` and `limit` then page through the matches, and a response holds at most `limit` items.
 
-        - A value of the wrong type, such as `type=webdownload` or `cached=maybe`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.
+        - A value of the wrong type, such as `type=webdownload` or `cached=maybe`, returns a 422 response in FastAPI's validation error format.
 
         ### Authorization
 
@@ -14288,21 +14064,8 @@ paths:
         "422":
           content:
             application/json:
-              examples:
-                Fail VALIDATION_ERROR:
-                  value:
-                    success: false
-                    error: VALIDATION_ERROR
-                    detail: The request contains invalid values. See data for each
-                      problem.
-                    data:
-                    - type: missing
-                      loc:
-                      - query
-                      - query
-                      msg: Field required
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -14570,7 +14333,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -14746,7 +14509,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -14927,7 +14690,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -15160,7 +14923,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -15348,7 +15111,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -15760,7 +15523,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -16048,7 +15811,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -16310,7 +16073,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -16334,12 +16097,6 @@ paths:
                     success: false
                     error: REDIRECT_ERROR
                     detail: There was an error redirecting to the OAuth provider.
-                    data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -16429,7 +16186,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -16538,7 +16295,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -16644,7 +16401,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -16791,7 +16548,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -16962,7 +16719,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -17132,7 +16889,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -17314,7 +17071,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -17496,7 +17253,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -17680,7 +17437,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -17845,7 +17602,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -18020,7 +17777,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -18350,7 +18107,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -18526,7 +18283,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -18684,7 +18441,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -18841,7 +18598,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -18961,12 +18718,6 @@ paths:
                     error: INVALID_VENDOR_URL
                     detail: Please provide a valid URL for your vendor account.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -19043,7 +18794,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -19332,12 +19083,6 @@ paths:
                     error: INVALID_VENDOR_URL
                     detail: Please provide a valid URL for your vendor account.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -19399,7 +19144,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -19770,7 +19515,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -19933,12 +19678,6 @@ paths:
                     error: INVALID_EMAIL
                     detail: An email address must have an @-sign.
                     data: null
-                Fail BAD_REQUEST:
-                  value:
-                    success: false
-                    error: BAD_REQUEST
-                    detail: The request could not be read. See data for the reason.
-                    data: Missing boundary in multipart.
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Bad Request
@@ -20029,7 +19768,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -20228,7 +19967,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -20626,7 +20365,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -20802,7 +20541,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -21146,7 +20885,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -21326,7 +21065,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -21521,7 +21260,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -21569,12 +21308,6 @@ paths:
                     error: ASSISTANT_ERROR
                     detail: There was an error with the assistant. Please try again
                       later.
-                    data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -21716,12 +21449,6 @@ paths:
                     detail: There was an error with the assistant. Please try again
                       later.
                     data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Internal Server Error
@@ -21860,12 +21587,6 @@ paths:
                     error: ASSISTANT_ERROR
                     detail: There was an error with the assistant. Please try again
                       later.
-                    data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -22018,12 +21739,6 @@ paths:
                     detail: There was an error with the assistant. Please try again
                       later.
                     data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
-                    data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Internal Server Error
@@ -22147,7 +21862,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -22178,12 +21893,6 @@ paths:
                     error: ASSISTANT_ERROR
                     detail: There was an error with the assistant. Please try again
                       later.
-                    data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -22342,7 +22051,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiError"
+                $ref: "#/components/schemas/HTTPValidationError"
           description: Validation Error
         "429":
           content:
@@ -22373,12 +22082,6 @@ paths:
                     error: ASSISTANT_ERROR
                     detail: There was an error with the assistant. Please try again
                       later.
-                    data: null
-                Fail UNKNOWN_ERROR:
-                  value:
-                    success: false
-                    error: UNKNOWN_ERROR
-                    detail: An error occurred
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -23928,6 +23631,31 @@ components:
       required:
       - webdl_id
       title: EditWebDownload
+    HTTPValidationError:
+      example:
+        detail:
+        - loc:
+          - ""
+          - ""
+          msg: msg
+          type: type
+          input: ""
+          ctx: {}
+        - loc:
+          - ""
+          - ""
+          msg: msg
+          type: type
+          input: ""
+          ctx: {}
+      properties:
+        detail:
+          items:
+            $ref: "#/components/schemas/ValidationError"
+          title: Detail
+          type: array
+          default: null
+      title: HTTPValidationError
     LinkedRolesData:
       example:
         discord_token: discord_token
@@ -24058,6 +23786,37 @@ components:
           title: File Ids
           type: array
       title: RequestDownloadBatch
+    ValidationError:
+      example:
+        loc:
+        - ""
+        - ""
+        msg: msg
+        type: type
+        input: ""
+        ctx: {}
+      properties:
+        loc:
+          items: {}
+          title: Location
+          type: array
+          default: null
+        msg:
+          title: Message
+          type: string
+        type:
+          title: Error Type
+          type: string
+        input:
+          title: Input
+        ctx:
+          title: Context
+          type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
     ApiError:
       description: "The envelope every error is answered with. `error` is the stable\
         \ code to branch on, `detail` the message for people."
@@ -24079,8 +23838,7 @@ components:
           description: "What went wrong, in words."
           type: string
         data:
-          description: "Extra data for some errors, usually null. For `VALIDATION_ERROR`\
-            \ it is the list of problems, each with `loc`, `msg` and `type`."
+          description: "Extra data for some errors, usually null."
       required:
       - detail
       - error
