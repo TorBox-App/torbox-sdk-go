@@ -5,7 +5,7 @@ Go client for the [TorBox API](https://api-docs.torbox.app). Generated from the
 [OpenAPI spec](https://api.torbox.app/openapi.json) and published automatically when the API changes.
 
 ```bash
-go get github.com/TorBox-App/torbox-sdk-go/v9@v9.4.2026120900
+go get github.com/TorBox-App/torbox-sdk-go/v9@v9.4.2026120901
 ```
 
 ## Quick start
