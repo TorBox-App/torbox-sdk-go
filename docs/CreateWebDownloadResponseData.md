@@ -9,6 +9,7 @@ Name | Type | Description | Notes
 **AuthId** | Pointer to **string** |  | [optional] 
 **JdownloaderId** | Pointer to **interface{}** |  | [optional] 
 **LinkList** | Pointer to **[]string** |  | [optional] 
+**Details** | Pointer to [**CreateWebDownloadResponseDataDetails**](CreateWebDownloadResponseDataDetails.md) |  | [optional] 
 
 ## Methods
 
@@ -163,6 +164,31 @@ SetLinkList sets LinkList field to given value.
 `func (o *CreateWebDownloadResponseData) HasLinkList() bool`
 
 HasLinkList returns a boolean if a field has been set.
+
+### GetDetails
+
+`func (o *CreateWebDownloadResponseData) GetDetails() CreateWebDownloadResponseDataDetails`
+
+GetDetails returns the Details field if non-nil, zero value otherwise.
+
+### GetDetailsOk
+
+`func (o *CreateWebDownloadResponseData) GetDetailsOk() (*CreateWebDownloadResponseDataDetails, bool)`
+
+GetDetailsOk returns a tuple with the Details field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDetails
+
+`func (o *CreateWebDownloadResponseData) SetDetails(v CreateWebDownloadResponseDataDetails)`
+
+SetDetails sets Details field to given value.
+
+### HasDetails
+
+`func (o *CreateWebDownloadResponseData) HasDetails() bool`
+
+HasDetails returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

@@ -491,6 +491,7 @@ type ApiCreateWebDownloadRequest struct {
 	name *string
 	asQueued *bool
 	addOnlyIfCached *bool
+	details *bool
 }
 
 // An accessible link to any file on the internet. Cannot be a redirection.
@@ -520,6 +521,12 @@ func (r ApiCreateWebDownloadRequest) AsQueued(asQueued bool) ApiCreateWebDownloa
 // Only adds the download if it is cached on TorBox. If not cached, it won&#39;t be added.
 func (r ApiCreateWebDownloadRequest) AddOnlyIfCached(addOnlyIfCached bool) ApiCreateWebDownloadRequest {
 	r.addOnlyIfCached = &addOnlyIfCached
+	return r
+}
+
+// Returns the web download in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can&#39;t be read. Queued adds don&#39;t return it. Optional.
+func (r ApiCreateWebDownloadRequest) Details(details bool) ApiCreateWebDownloadRequest {
+	r.details = &details
 	return r
 }
 
@@ -602,6 +609,9 @@ func (a *WebDownloadsAPIService) CreateWebDownloadExecute(r ApiCreateWebDownload
 	}
 	if r.addOnlyIfCached != nil {
 		parameterAddToHeaderOrQuery(localVarFormParams, "add_only_if_cached", r.addOnlyIfCached, "", "")
+	}
+	if r.details != nil {
+		parameterAddToHeaderOrQuery(localVarFormParams, "details", r.details, "", "")
 	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
@@ -1099,6 +1109,235 @@ func (a *WebDownloadsAPIService) GetHosterListExecute(r ApiGetHosterListRequest)
 			return localVarReturnValue, localVarHTTPResponse, newErr
 		}
 		if localVarHTTPResponse.StatusCode == 404 {
+			var v ApiError
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 429 {
+			var v ApiError
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 500 {
+			var v ApiError
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 503 {
+			var v ApiError
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type ApiGetWebDownloadRequest struct {
+	ctx context.Context
+	ApiService *WebDownloadsAPIService
+	id *int64
+	bypassCache *bool
+	files *bool
+}
+
+// The id of the web download to get. A positive whole number. Required.
+func (r ApiGetWebDownloadRequest) Id(id int64) ApiGetWebDownloadRequest {
+	r.id = &id
+	return r
+}
+
+// Allows you to bypass the cached data, and always get fresh information. Optional.
+func (r ApiGetWebDownloadRequest) BypassCache(bypassCache bool) ApiGetWebDownloadRequest {
+	r.bypassCache = &bypassCache
+	return r
+}
+
+// Whether to include the web download&#39;s files. With false, &#x60;files&#x60; and &#x60;expires_at&#x60; are left out. Default is true. Optional.
+func (r ApiGetWebDownloadRequest) Files(files bool) ApiGetWebDownloadRequest {
+	r.files = &files
+	return r
+}
+
+func (r ApiGetWebDownloadRequest) Execute() (*GetWebDownloadResponse, *http.Response, error) {
+	return r.ApiService.GetWebDownloadExecute(r)
+}
+
+/*
+GetWebDownload Get Web Download
+
+### Overview
+
+Gets one of the user's web downloads by its id. The `data` key is that web download as an object, with the same fields as an item of _Get Web Download List_. A web download that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.
+
+A field that has no value is `null`. The second example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+
+### Authorization
+
+Requires an API key using the Authorization Bearer Header.
+
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @return ApiGetWebDownloadRequest
+*/
+func (a *WebDownloadsAPIService) GetWebDownload(ctx context.Context) ApiGetWebDownloadRequest {
+	return ApiGetWebDownloadRequest{
+		ApiService: a,
+		ctx: ctx,
+	}
+}
+
+// Execute executes the request
+//  @return GetWebDownloadResponse
+func (a *WebDownloadsAPIService) GetWebDownloadExecute(r ApiGetWebDownloadRequest) (*GetWebDownloadResponse, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodGet
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *GetWebDownloadResponse
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "WebDownloadsAPIService.GetWebDownload")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/v1/api/webdl/myitem"
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+	if r.id == nil {
+		return localVarReturnValue, nil, reportError("id is required and must be specified")
+	}
+	if *r.id < 0 {
+		return localVarReturnValue, nil, reportError("id must be greater than 0")
+	}
+	if *r.id > 9223372036854776000 {
+		return localVarReturnValue, nil, reportError("id must be less than 9223372036854776000")
+	}
+
+	if r.bypassCache != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "bypass_cache", r.bypassCache, "form", "")
+	} else {
+		var defaultValue bool = false
+		parameterAddToHeaderOrQuery(localVarQueryParams, "bypass_cache", defaultValue, "form", "")
+		r.bypassCache = &defaultValue
+	}
+	parameterAddToHeaderOrQuery(localVarQueryParams, "id", r.id, "form", "")
+	if r.files != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "files", r.files, "form", "")
+	} else {
+		var defaultValue bool = true
+		parameterAddToHeaderOrQuery(localVarQueryParams, "files", defaultValue, "form", "")
+		r.files = &defaultValue
+	}
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		if localVarHTTPResponse.StatusCode == 401 {
+			var v ApiError
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 403 {
+			var v ApiError
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 404 {
+			var v ApiError
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+			return localVarReturnValue, localVarHTTPResponse, newErr
+		}
+		if localVarHTTPResponse.StatusCode == 422 {
 			var v ApiError
 			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
 			if err != nil {
@@ -1682,7 +1921,7 @@ type ApiGetWebDownloadListRequest struct {
 	size *[]string
 }
 
-// Determines the web download requested, will return an object rather than list. Filters are ignored. Optional.
+// Deprecated, use /v1/api/webdl/myitem. Returns that one web download as an object rather than a list. Filters are ignored. Optional.
 func (r ApiGetWebDownloadListRequest) Id(id int64) ApiGetWebDownloadListRequest {
 	r.id = &id
 	return r
@@ -1789,9 +2028,9 @@ GetWebDownloadList Get Web Download List
 
 Gets the user's web download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live web downloads.
 
-Without an `id`, the `data` key is a list of web downloads. With an `id`, it is that one web download as an object, not a list of one.
+The `data` key is a list of web downloads. To get one web download by its id, use _Get Web Download_ (`/v1/api/webdl/myitem`). `id` is deprecated: it still answers that one web download as an object, not a list.
 
-A field that has no value is `null`. The by id example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+A field that has no value is `null`. The second web download of the example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
 
 ### Filtering
 

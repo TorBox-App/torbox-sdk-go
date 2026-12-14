@@ -23,6 +23,7 @@ type CreateUsenetDownloadResponseData struct {
 	Hash *string `json:"hash,omitempty"`
 	UsenetdownloadId *int64 `json:"usenetdownload_id,omitempty"`
 	AuthId *string `json:"auth_id,omitempty"`
+	Details *CreateUsenetDownloadResponseDataDetails `json:"details,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -141,6 +142,38 @@ func (o *CreateUsenetDownloadResponseData) SetAuthId(v string) {
 	o.AuthId = &v
 }
 
+// GetDetails returns the Details field value if set, zero value otherwise.
+func (o *CreateUsenetDownloadResponseData) GetDetails() CreateUsenetDownloadResponseDataDetails {
+	if o == nil || IsNil(o.Details) {
+		var ret CreateUsenetDownloadResponseDataDetails
+		return ret
+	}
+	return *o.Details
+}
+
+// GetDetailsOk returns a tuple with the Details field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *CreateUsenetDownloadResponseData) GetDetailsOk() (*CreateUsenetDownloadResponseDataDetails, bool) {
+	if o == nil || IsNil(o.Details) {
+		return nil, false
+	}
+	return o.Details, true
+}
+
+// HasDetails returns a boolean if a field has been set.
+func (o *CreateUsenetDownloadResponseData) HasDetails() bool {
+	if o != nil && !IsNil(o.Details) {
+		return true
+	}
+
+	return false
+}
+
+// SetDetails gets a reference to the given CreateUsenetDownloadResponseDataDetails and assigns it to the Details field.
+func (o *CreateUsenetDownloadResponseData) SetDetails(v CreateUsenetDownloadResponseDataDetails) {
+	o.Details = &v
+}
+
 func (o CreateUsenetDownloadResponseData) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -159,6 +192,9 @@ func (o CreateUsenetDownloadResponseData) ToMap() (map[string]interface{}, error
 	}
 	if !IsNil(o.AuthId) {
 		toSerialize["auth_id"] = o.AuthId
+	}
+	if !IsNil(o.Details) {
+		toSerialize["details"] = o.Details
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -185,6 +221,7 @@ func (o *CreateUsenetDownloadResponseData) UnmarshalJSON(data []byte) (err error
 		delete(additionalProperties, "hash")
 		delete(additionalProperties, "usenetdownload_id")
 		delete(additionalProperties, "auth_id")
+		delete(additionalProperties, "details")
 		o.AdditionalProperties = additionalProperties
 	}
 

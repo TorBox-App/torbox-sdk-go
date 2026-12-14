@@ -2482,6 +2482,70 @@ paths:
                       hash: string
                       torrent_id: 0
                       auth_id: string
+                Success CACHED (details):
+                  value:
+                    success: true
+                    error: null
+                    detail: Found Cached Torrent. Using Cached Torrent.
+                    data:
+                      hash: string
+                      torrent_id: 0
+                      auth_id: string
+                      details:
+                        id: 0
+                        auth_id: string
+                        hash: string
+                        name: string
+                        size: 0
+                        active: false
+                        created_at: 2026-03-08T21:21:28Z
+                        updated_at: 2026-03-08T21:21:28Z
+                        download_state: cached
+                        progress: 1
+                        download_present: true
+                        download_finished: true
+                        files:
+                        - id: 0
+                          md5: null
+                          hash: string
+                          name: string
+                          size: 0
+                          zipped: false
+                          s3_path: string
+                          infected: false
+                          mimetype: string
+                          short_name: string
+                          absolute_path: string
+                          opensubtitles_hash: null
+                        cached: true
+                        cached_at: 2026-03-01T10:00:00Z
+                        tags: []
+                Success (details):
+                  value:
+                    success: true
+                    error: null
+                    detail: Torrent Added Successfully
+                    data:
+                      hash: string
+                      torrent_id: 0
+                      auth_id: string
+                      details:
+                        id: 0
+                        auth_id: string
+                        hash: string
+                        name: string
+                        size: 0
+                        active: true
+                        created_at: 2026-03-08T21:21:28Z
+                        updated_at: 2026-03-08T21:21:28Z
+                        download_state: downloading
+                        progress: 0
+                        download_present: false
+                        download_finished: false
+                        files: []
+                        cached: false
+                        cached_at: null
+                        tags: []
                 Success QUEUED:
                   value:
                     success: true
@@ -2722,6 +2786,13 @@ paths:
                     error: UNKNOWN_ERROR
                     detail: There was an error creating your torrent. Please try again
                       later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
                     data: null
                 Fail DOWNLOAD_SERVER_ERROR:
                   value:
@@ -4123,7 +4194,7 @@ paths:
 
         Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.
 
-        Without an `id`, the `data` key is a list of torrents. With an `id`, it is that one torrent as an object, not a list of one.
+        The `data` key is a list of torrents. To get one torrent by its id, use _Get Torrent_ (`/v1/api/torrents/myitem`). `id` is deprecated: it still answers that one torrent as an object, not a list.
 
         A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.
 
@@ -4171,14 +4242,16 @@ paths:
         Requires an API key using the Authorization Bearer Header.
       operationId: get_torrent_list
       parameters:
-      - description: "Determines the torrent requested, will return an object rather\
-          \ than list. Filters are ignored. Optional."
+      - description: "Deprecated, use /v1/api/torrents/myitem. Returns that one torrent\
+          \ as an object rather than a list. Filters are ignored. Optional."
         explode: true
         in: query
         name: id
         required: false
         schema:
-          description: "Get one item by id, as an object. Filters are ignored."
+          deprecated: true
+          description: "Deprecated: use myitem. Get one item by id, as an object.\
+            \ Filters are ignored."
           format: int64
           title: Id
           type: integer
@@ -4586,6 +4659,45 @@ paths:
                       - string
                       - string
                       airlocked: false
+                    - id: 1
+                      auth_id: string
+                      server: 0
+                      hash: string
+                      name: string
+                      magnet: null
+                      size: 0
+                      active: true
+                      created_at: 2026-03-08T21:21:28Z
+                      updated_at: 2026-03-08T21:21:41Z
+                      download_state: downloading
+                      seeds: 0
+                      peers: 0
+                      ratio: 0
+                      progress: 0
+                      download_speed: 0
+                      upload_speed: 0
+                      eta: 0
+                      torrent_file: true
+                      expires_at: null
+                      download_present: false
+                      files: null
+                      download_path: null
+                      availability: 0
+                      download_finished: false
+                      tracker: null
+                      total_uploaded: 0
+                      total_downloaded: 0
+                      cached: false
+                      owner: string
+                      seed_torrent: false
+                      allow_zipped: true
+                      long_term_seeding: false
+                      tracker_message: null
+                      cached_at: null
+                      private: false
+                      alternative_hashes: []
+                      tags: []
+                      airlocked: false
                 Success BY ID:
                   value:
                     success: true
@@ -4784,6 +4896,330 @@ paths:
       security:
       - ApiKey: []
       summary: Get Torrent List
+      tags:
+      - Torrents
+  /v1/api/torrents/myitem:
+    get:
+      description: |
+        ### Overview
+
+        Gets one of the user's torrents by its id. The `data` key is that torrent as an object, with the same fields as an item of _Get Torrent List_. A torrent that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.
+
+        A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.
+
+        ### Authorization
+
+        Requires an API key using the Authorization Bearer Header.
+      operationId: get_torrent
+      parameters:
+      - description: "Allows you to bypass the cached data, and always get fresh information.\
+          \ Optional."
+        explode: true
+        in: query
+        name: bypass_cache
+        required: false
+        schema:
+          default: false
+          description: Accept cached data only if it is at most 3 seconds old.
+          title: Bypass Cache
+          type: boolean
+        style: form
+      - description: The id of the torrent to get. A positive whole number. Required.
+        explode: true
+        in: query
+        name: id
+        required: true
+        schema:
+          description: The item's id.
+          exclusiveMinimum: true
+          format: int64
+          maximum: 9223372036854776000
+          minimum: 0
+          title: Id
+          type: integer
+        style: form
+      - description: "Whether to include the torrent's files. With false, `files`\
+          \ and `expires_at` are left out. Default is true. Optional."
+        explode: true
+        in: query
+        name: files
+        required: false
+        schema:
+          default: true
+          description: Include the item's files. false leaves them out.
+          title: Files
+          type: boolean
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              examples:
+                Success:
+                  value:
+                    success: true
+                    error: null
+                    detail: Torrent retrieved successfully.
+                    data:
+                      id: 0
+                      auth_id: string
+                      server: 0
+                      hash: string
+                      name: string
+                      magnet: string
+                      size: 0
+                      active: false
+                      created_at: 2026-03-08T21:21:28Z
+                      updated_at: 2026-03-08T21:21:41Z
+                      download_state: string
+                      seeds: 0
+                      peers: 0
+                      ratio: 0
+                      progress: 0
+                      download_speed: 0
+                      upload_speed: 0
+                      eta: 0
+                      torrent_file: true
+                      expires_at: 2026-04-07T21:21:41Z
+                      download_present: true
+                      files:
+                      - id: 0
+                        md5: string
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: string
+                      - id: 1
+                        md5: null
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: null
+                      download_path: string
+                      availability: 0
+                      download_finished: true
+                      tracker: string
+                      total_uploaded: 0
+                      total_downloaded: 0
+                      cached: true
+                      owner: string
+                      seed_torrent: false
+                      allow_zipped: true
+                      long_term_seeding: false
+                      tracker_message: string
+                      cached_at: 2026-04-07T21:21:41Z
+                      private: false
+                      alternative_hashes:
+                      - string
+                      - string
+                      tags:
+                      - string
+                      - string
+                      airlocked: false
+                Success DOWNLOADING:
+                  value:
+                    success: true
+                    error: null
+                    detail: Torrent retrieved successfully.
+                    data:
+                      id: 0
+                      auth_id: string
+                      server: 0
+                      hash: string
+                      name: string
+                      magnet: null
+                      size: 0
+                      active: true
+                      created_at: 2026-03-08T21:21:28Z
+                      updated_at: 2026-03-08T21:21:41Z
+                      download_state: downloading
+                      seeds: 0
+                      peers: 0
+                      ratio: 0
+                      progress: 0
+                      download_speed: 0
+                      upload_speed: 0
+                      eta: 0
+                      torrent_file: true
+                      expires_at: null
+                      download_present: false
+                      files: null
+                      download_path: null
+                      availability: 0
+                      download_finished: false
+                      tracker: null
+                      total_uploaded: 0
+                      total_downloaded: 0
+                      cached: false
+                      owner: string
+                      seed_torrent: false
+                      allow_zipped: true
+                      long_term_seeding: false
+                      tracker_message: null
+                      cached_at: null
+                      private: false
+                      alternative_hashes: []
+                      tags: []
+                      airlocked: false
+              schema:
+                $ref: "#/components/schemas/GetTorrentResponse"
+          description: Successful Response
+        "401":
+          content:
+            application/json:
+              examples:
+                Fail NO_AUTH:
+                  value:
+                    success: false
+                    error: NO_AUTH
+                    detail: Please provide a valid API token.
+                    data: null
+                Fail BAD_TOKEN:
+                  value:
+                    success: false
+                    error: BAD_TOKEN
+                    detail: Your token is invalid or has expired. Please log in again
+                      or reset your token.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_ERROR:
+                  value:
+                    success: false
+                    error: AUTH_ERROR
+                    detail: An error occurred while verifying your token. Please try
+                      again.
+                    data: null
+                Fail PLAN_RESTRICTED_FEATURE:
+                  value:
+                    success: false
+                    error: PLAN_RESTRICTED_FEATURE
+                    detail: API feature not available on your plan. Please upgrade
+                      to a paid plan to access the API.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              examples:
+                Fail ENDPOINT_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ENDPOINT_NOT_FOUND
+                    detail: Endpoint not found. Please check the URL and try again.
+                    data: null
+                Success ITEM_NOT_FOUND:
+                  value:
+                    success: true
+                    error: ITEM_NOT_FOUND
+                    detail: No torrents found for this user.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              examples:
+                Fail VALIDATION_ERROR:
+                  value:
+                    success: false
+                    error: VALIDATION_ERROR
+                    detail: The request contains invalid values. See data for each
+                      problem.
+                    data:
+                    - type: greater_than
+                      loc:
+                      - query
+                      - id
+                      msg: Input should be greater than 0
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Validation Error
+        "429":
+          content:
+            application/json:
+              examples:
+                Fail RATE_LIMIT_EXCEEDED:
+                  value:
+                    success: false
+                    error: RATE_LIMIT_EXCEEDED
+                    detail: 300 per 1 minute
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              examples:
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
+                    data: null
+                Fail UNKNOWN_ERROR:
+                  value:
+                    success: false
+                    error: UNKNOWN_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_UNAVAILABLE:
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: We couldn't verify your token right now. Please try again
+                      shortly.
+                    data: null
+                Fail AUTH_UNAVAILABLE (2):
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: There was an error verifying your API key. Please try
+                      again later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: The database is temporarily unavailable. Please try again
+                      shortly.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Service Unavailable
+      security:
+      - ApiKey: []
+      summary: Get Torrent
       tags:
       - Torrents
   /v1/api/torrents/checkcached:
@@ -7759,6 +8195,71 @@ paths:
                       link_list:
                       - string
                       - string
+                Success CACHED (details):
+                  value:
+                    success: true
+                    error: null
+                    detail: Found cached web download. Using cached download.
+                    data:
+                      hash: string
+                      webdownload_id: 0
+                      auth_id: string
+                      details:
+                        id: 0
+                        auth_id: string
+                        hash: string
+                        name: string
+                        size: 0
+                        original_url: string
+                        active: false
+                        created_at: 2026-03-08T21:21:28Z
+                        updated_at: 2026-03-08T21:21:28Z
+                        download_state: cached
+                        progress: 1
+                        download_present: true
+                        download_finished: true
+                        files:
+                        - id: 0
+                          md5: null
+                          hash: string
+                          name: string
+                          size: 0
+                          zipped: false
+                          s3_path: string
+                          infected: false
+                          mimetype: string
+                          short_name: string
+                          absolute_path: string
+                          opensubtitles_hash: null
+                        cached: true
+                        cached_at: 2026-03-01T10:00:00Z
+                        tags: []
+                Success (details):
+                  value:
+                    success: true
+                    error: null
+                    detail: string
+                    data:
+                      hash: string
+                      webdownload_id: 0
+                      auth_id: string
+                      details:
+                        id: 0
+                        auth_id: string
+                        hash: string
+                        name: string
+                        size: 0
+                        active: true
+                        created_at: 2026-03-08T21:21:28Z
+                        updated_at: 2026-03-08T21:21:28Z
+                        download_state: downloading
+                        progress: 0
+                        download_present: false
+                        download_finished: false
+                        files: []
+                        cached: false
+                        cached_at: null
+                        tags: []
               schema:
                 $ref: "#/components/schemas/CreateWebDownloadResponse"
           description: Successful Response
@@ -7957,6 +8458,13 @@ paths:
                     error: UNKNOWN_ERROR
                     detail: An unknown error occurred while adding the web download.
                       Please try again.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -8975,9 +9483,9 @@ paths:
 
         Gets the user's web download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live web downloads.
 
-        Without an `id`, the `data` key is a list of web downloads. With an `id`, it is that one web download as an object, not a list of one.
+        The `data` key is a list of web downloads. To get one web download by its id, use _Get Web Download_ (`/v1/api/webdl/myitem`). `id` is deprecated: it still answers that one web download as an object, not a list.
 
-        A field that has no value is `null`. The by id example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+        A field that has no value is `null`. The second web download of the example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
 
         ### Filtering
 
@@ -9006,14 +9514,16 @@ paths:
         Requires an API key using the Authorization Bearer Header.
       operationId: get_web_download_list
       parameters:
-      - description: "Determines the web download requested, will return an object\
-          \ rather than list. Filters are ignored. Optional."
+      - description: "Deprecated, use /v1/api/webdl/myitem. Returns that one web download\
+          \ as an object rather than a list. Filters are ignored. Optional."
         explode: true
         in: query
         name: id
         required: false
         schema:
-          description: "Get one item by id, as an object. Filters are ignored."
+          deprecated: true
+          description: "Deprecated: use myitem. Get one item by id, as an object.\
+            \ Filters are ignored."
           format: int64
           title: Id
           type: integer
@@ -9298,6 +9808,31 @@ paths:
                       - string
                       - string
                       airlocked: false
+                    - id: 1
+                      created_at: 2026-03-08T03:45:15Z
+                      updated_at: 2026-03-08T03:45:15Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: null
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: null
+                      files: []
+                      active: true
+                      cached: false
+                      download_present: false
+                      download_finished: false
+                      expires_at: null
+                      error: null
+                      cached_at: null
+                      server: null
+                      alternative_hashes: []
+                      tags: []
+                      airlocked: false
                 Success BY ID:
                   value:
                     success: true
@@ -9476,6 +10011,302 @@ paths:
       security:
       - ApiKey: []
       summary: Get Web Download List
+      tags:
+      - WebDownloads
+  /v1/api/webdl/myitem:
+    get:
+      description: |
+        ### Overview
+
+        Gets one of the user's web downloads by its id. The `data` key is that web download as an object, with the same fields as an item of _Get Web Download List_. A web download that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.
+
+        A field that has no value is `null`. The second example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+
+        ### Authorization
+
+        Requires an API key using the Authorization Bearer Header.
+      operationId: get_web_download
+      parameters:
+      - description: "Allows you to bypass the cached data, and always get fresh information.\
+          \ Optional."
+        explode: true
+        in: query
+        name: bypass_cache
+        required: false
+        schema:
+          default: false
+          description: Accept cached data only if it is at most 3 seconds old.
+          title: Bypass Cache
+          type: boolean
+        style: form
+      - description: The id of the web download to get. A positive whole number. Required.
+        explode: true
+        in: query
+        name: id
+        required: true
+        schema:
+          description: The item's id.
+          exclusiveMinimum: true
+          format: int64
+          maximum: 9223372036854776000
+          minimum: 0
+          title: Id
+          type: integer
+        style: form
+      - description: "Whether to include the web download's files. With false, `files`\
+          \ and `expires_at` are left out. Default is true. Optional."
+        explode: true
+        in: query
+        name: files
+        required: false
+        schema:
+          default: true
+          description: Include the item's files. false leaves them out.
+          title: Files
+          type: boolean
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              examples:
+                Success:
+                  value:
+                    success: true
+                    error: null
+                    detail: Web download retrieved successfully.
+                    data:
+                      id: 0
+                      created_at: 2026-03-08T03:45:15Z
+                      updated_at: 2026-03-08T03:45:15Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: string
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: 0
+                      files:
+                      - id: 0
+                        md5: string
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: string
+                      - id: 1
+                        md5: null
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: null
+                      active: false
+                      cached: true
+                      download_present: true
+                      download_finished: true
+                      expires_at: 2026-03-05T02:28:26Z
+                      error: string
+                      cached_at: 2026-03-05T02:28:26Z
+                      server: 0
+                      alternative_hashes:
+                      - string
+                      - string
+                      tags:
+                      - string
+                      - string
+                      airlocked: false
+                Success DOWNLOADING:
+                  value:
+                    success: true
+                    error: null
+                    detail: Web download retrieved successfully.
+                    data:
+                      id: 0
+                      created_at: 2026-03-08T03:45:15Z
+                      updated_at: 2026-03-08T03:45:15Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: null
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: null
+                      files: []
+                      active: true
+                      cached: false
+                      download_present: false
+                      download_finished: false
+                      expires_at: null
+                      error: null
+                      cached_at: null
+                      server: null
+                      alternative_hashes: []
+                      tags: []
+                      airlocked: false
+              schema:
+                $ref: "#/components/schemas/GetWebDownloadResponse"
+          description: Successful Response
+        "401":
+          content:
+            application/json:
+              examples:
+                Fail NO_AUTH:
+                  value:
+                    success: false
+                    error: NO_AUTH
+                    detail: Please provide a valid API token.
+                    data: null
+                Fail BAD_TOKEN:
+                  value:
+                    success: false
+                    error: BAD_TOKEN
+                    detail: Your token is invalid or has expired. Please log in again
+                      or reset your token.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_ERROR:
+                  value:
+                    success: false
+                    error: AUTH_ERROR
+                    detail: An error occurred while verifying your token. Please try
+                      again.
+                    data: null
+                Fail PLAN_RESTRICTED_FEATURE:
+                  value:
+                    success: false
+                    error: PLAN_RESTRICTED_FEATURE
+                    detail: API feature not available on your plan. Please upgrade
+                      to a paid plan to access the API.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              examples:
+                Fail ENDPOINT_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ENDPOINT_NOT_FOUND
+                    detail: Endpoint not found. Please check the URL and try again.
+                    data: null
+                Success ITEM_NOT_FOUND:
+                  value:
+                    success: true
+                    error: ITEM_NOT_FOUND
+                    detail: No web downloads found for this user.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              examples:
+                Fail VALIDATION_ERROR:
+                  value:
+                    success: false
+                    error: VALIDATION_ERROR
+                    detail: The request contains invalid values. See data for each
+                      problem.
+                    data:
+                    - type: greater_than
+                      loc:
+                      - query
+                      - id
+                      msg: Input should be greater than 0
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Validation Error
+        "429":
+          content:
+            application/json:
+              examples:
+                Fail RATE_LIMIT_EXCEEDED:
+                  value:
+                    success: false
+                    error: RATE_LIMIT_EXCEEDED
+                    detail: 300 per 1 minute
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              examples:
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: Failed to retrieve web downloads list. Please try again
+                      later.
+                    data: null
+                Fail UNKNOWN_ERROR:
+                  value:
+                    success: false
+                    error: UNKNOWN_ERROR
+                    detail: Failed to retrieve web downloads list. Please try again
+                      later.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_UNAVAILABLE:
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: We couldn't verify your token right now. Please try again
+                      shortly.
+                    data: null
+                Fail AUTH_UNAVAILABLE (2):
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: There was an error verifying your API key. Please try
+                      again later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: The database is temporarily unavailable. Please try again
+                      shortly.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Service Unavailable
+      security:
+      - ApiKey: []
+      summary: Get Web Download
       tags:
       - WebDownloads
   /v1/api/webdl/checkcached:
@@ -10522,6 +11353,71 @@ paths:
                       hash: string
                       usenetdownload_id: 0
                       auth_id: string
+                Success CACHED (details):
+                  value:
+                    success: true
+                    error: null
+                    detail: Found cached usenet download. Using cached download.
+                    data:
+                      hash: string
+                      usenetdownload_id: 0
+                      auth_id: string
+                      details:
+                        id: 0
+                        auth_id: string
+                        hash: string
+                        name: string
+                        size: 0
+                        download_id: string
+                        active: false
+                        created_at: 2026-03-08T21:21:28Z
+                        updated_at: 2026-03-08T21:21:28Z
+                        download_state: cached
+                        progress: 1
+                        download_present: true
+                        download_finished: true
+                        files:
+                        - id: 0
+                          md5: null
+                          hash: string
+                          name: string
+                          size: 0
+                          zipped: false
+                          s3_path: string
+                          infected: false
+                          mimetype: string
+                          short_name: string
+                          absolute_path: string
+                          opensubtitles_hash: null
+                        cached: true
+                        cached_at: 2026-03-01T10:00:00Z
+                        tags: []
+                Success (details):
+                  value:
+                    success: true
+                    error: null
+                    detail: Download started successfully
+                    data:
+                      hash: string
+                      usenetdownload_id: 0
+                      auth_id: string
+                      details:
+                        id: 0
+                        auth_id: string
+                        hash: string
+                        name: string
+                        size: 0
+                        active: true
+                        created_at: 2026-03-08T21:21:28Z
+                        updated_at: 2026-03-08T21:21:28Z
+                        download_state: downloading
+                        progress: 0
+                        download_present: false
+                        download_finished: false
+                        files: []
+                        cached: false
+                        cached_at: null
+                        tags: []
               schema:
                 $ref: "#/components/schemas/CreateUsenetDownloadResponse"
           description: Successful Response
@@ -10765,6 +11661,13 @@ paths:
                     success: false
                     error: DOWNLOAD_SERVER_ERROR
                     detail: Failed to create download. Please try again later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
                     data: null
                 Fail STORAGE_ERROR:
                   value:
@@ -11826,9 +12729,9 @@ paths:
 
         Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.
 
-        Without an `id`, the `data` key is a list of usenet downloads. With an `id`, it is that one usenet download as an object, not a list of one.
+        The `data` key is a list of usenet downloads. To get one usenet download by its id, use _Get Usenet Download_ (`/v1/api/usenet/myitem`). `id` is deprecated: it still answers that one usenet download as an object, not a list.
 
-        A field that has no value is `null`. The by id example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+        A field that has no value is `null`. The second usenet download of the example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
 
         ### Filtering
 
@@ -11857,14 +12760,16 @@ paths:
         Requires an API key using the Authorization Bearer Header.
       operationId: get_usenet_list
       parameters:
-      - description: "Determines the usenet download requested, will return an object\
-          \ rather than list. Filters are ignored. Optional."
+      - description: "Deprecated, use /v1/api/usenet/myitem. Returns that one usenet\
+          \ download as an object rather than a list. Filters are ignored. Optional."
         explode: true
         in: query
         name: id
         required: false
         schema:
-          description: "Get one item by id, as an object. Filters are ignored."
+          deprecated: true
+          description: "Deprecated: use myitem. Get one item by id, as an object.\
+            \ Filters are ignored."
           format: int64
           title: Id
           type: integer
@@ -12148,6 +13053,30 @@ paths:
                       - string
                       - string
                       airlocked: false
+                    - id: 1
+                      created_at: 2026-02-13T21:53:15Z
+                      updated_at: 2026-02-13T21:53:34Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: null
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: string
+                      files: []
+                      active: true
+                      cached: false
+                      download_present: false
+                      download_finished: false
+                      expires_at: null
+                      server: null
+                      cached_at: null
+                      alternative_hashes: []
+                      tags: []
+                      airlocked: false
                 Success BY ID:
                   value:
                     success: true
@@ -12325,6 +13254,301 @@ paths:
       security:
       - ApiKey: []
       summary: Get Usenet List
+      tags:
+      - Usenet
+  /v1/api/usenet/myitem:
+    get:
+      description: |
+        ### Overview
+
+        Gets one of the user's usenet downloads by its id. The `data` key is that usenet download as an object, with the same fields as an item of _Get Usenet List_. A usenet download that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.
+
+        A field that has no value is `null`. The second example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.
+
+        ### Authorization
+
+        Requires an API key using the Authorization Bearer Header.
+      operationId: get_usenet_download
+      parameters:
+      - description: "Allows you to bypass the cached data, and always get fresh information.\
+          \ Optional."
+        explode: true
+        in: query
+        name: bypass_cache
+        required: false
+        schema:
+          default: false
+          description: Accept cached data only if it is at most 3 seconds old.
+          title: Bypass Cache
+          type: boolean
+        style: form
+      - description: The id of the usenet download to get. A positive whole number.
+          Required.
+        explode: true
+        in: query
+        name: id
+        required: true
+        schema:
+          description: The item's id.
+          exclusiveMinimum: true
+          format: int64
+          maximum: 9223372036854776000
+          minimum: 0
+          title: Id
+          type: integer
+        style: form
+      - description: "Whether to include the usenet download's files. With false,\
+          \ `files` and `expires_at` are left out. Default is true. Optional."
+        explode: true
+        in: query
+        name: files
+        required: false
+        schema:
+          default: true
+          description: Include the item's files. false leaves them out.
+          title: Files
+          type: boolean
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              examples:
+                Success:
+                  value:
+                    success: true
+                    error: null
+                    detail: Usenet download retrieved successfully.
+                    data:
+                      id: 0
+                      created_at: 2026-02-13T21:53:15Z
+                      updated_at: 2026-02-13T21:53:34Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: string
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: string
+                      files:
+                      - id: 0
+                        md5: string
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: string
+                      - id: 1
+                        md5: null
+                        hash: string
+                        name: string
+                        size: 0
+                        zipped: false
+                        s3_path: string
+                        infected: false
+                        mimetype: string
+                        short_name: string
+                        absolute_path: string
+                        opensubtitles_hash: null
+                      active: false
+                      cached: true
+                      download_present: true
+                      download_finished: true
+                      expires_at: 2026-03-15T21:53:34Z
+                      server: 0
+                      cached_at: 2026-02-13T21:53:34Z
+                      alternative_hashes:
+                      - string
+                      - string
+                      tags:
+                      - string
+                      - string
+                      airlocked: false
+                Success DOWNLOADING:
+                  value:
+                    success: true
+                    error: null
+                    detail: Usenet download retrieved successfully.
+                    data:
+                      id: 0
+                      created_at: 2026-02-13T21:53:15Z
+                      updated_at: 2026-02-13T21:53:34Z
+                      auth_id: string
+                      name: string
+                      hash: string
+                      download_state: string
+                      download_speed: 0
+                      original_url: null
+                      eta: 0
+                      progress: 0
+                      size: 0
+                      download_id: string
+                      files: []
+                      active: true
+                      cached: false
+                      download_present: false
+                      download_finished: false
+                      expires_at: null
+                      server: null
+                      cached_at: null
+                      alternative_hashes: []
+                      tags: []
+                      airlocked: false
+              schema:
+                $ref: "#/components/schemas/GetUsenetDownloadResponse"
+          description: Successful Response
+        "401":
+          content:
+            application/json:
+              examples:
+                Fail NO_AUTH:
+                  value:
+                    success: false
+                    error: NO_AUTH
+                    detail: Please provide a valid API token.
+                    data: null
+                Fail BAD_TOKEN:
+                  value:
+                    success: false
+                    error: BAD_TOKEN
+                    detail: Your token is invalid or has expired. Please log in again
+                      or reset your token.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_ERROR:
+                  value:
+                    success: false
+                    error: AUTH_ERROR
+                    detail: An error occurred while verifying your token. Please try
+                      again.
+                    data: null
+                Fail PLAN_RESTRICTED_FEATURE:
+                  value:
+                    success: false
+                    error: PLAN_RESTRICTED_FEATURE
+                    detail: API feature not available on your plan. Please upgrade
+                      to a paid plan to access the API.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              examples:
+                Fail ENDPOINT_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ENDPOINT_NOT_FOUND
+                    detail: Endpoint not found. Please check the URL and try again.
+                    data: null
+                Success ITEM_NOT_FOUND:
+                  value:
+                    success: true
+                    error: ITEM_NOT_FOUND
+                    detail: No Usenet downloads found for this user.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              examples:
+                Fail VALIDATION_ERROR:
+                  value:
+                    success: false
+                    error: VALIDATION_ERROR
+                    detail: The request contains invalid values. See data for each
+                      problem.
+                    data:
+                    - type: greater_than
+                      loc:
+                      - query
+                      - id
+                      msg: Input should be greater than 0
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Validation Error
+        "429":
+          content:
+            application/json:
+              examples:
+                Fail RATE_LIMIT_EXCEEDED:
+                  value:
+                    success: false
+                    error: RATE_LIMIT_EXCEEDED
+                    detail: 300 per 1 minute
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              examples:
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: Failed to retrieve usenet downloads list. Please try again
+                      later.
+                    data: null
+                Fail UNKNOWN_ERROR:
+                  value:
+                    success: false
+                    error: UNKNOWN_ERROR
+                    detail: There was an error getting the usenet downloads list.
+                      Please try again later.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_UNAVAILABLE:
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: We couldn't verify your token right now. Please try again
+                      shortly.
+                    data: null
+                Fail AUTH_UNAVAILABLE (2):
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: There was an error verifying your API key. Please try
+                      again later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: The database is temporarily unavailable. Please try again
+                      shortly.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Service Unavailable
+      security:
+      - ApiKey: []
+      summary: Get Usenet Download
       tags:
       - Usenet
   /v1/api/usenet/checkcached:
@@ -14369,6 +15593,219 @@ paths:
       security:
       - ApiKey: []
       summary: Search Downloads
+      tags:
+      - Downloads
+  /v1/api/downloads/report:
+    post:
+      description: |
+        ### Overview
+
+        Reports one of the user's downloads to the TorBox Safety team, for example because it contains malware, is missing files or does not work. The download is named by its `id` and `type`, and must belong to the user: an ID that does not exist, or that belongs to another user, returns a 404 `ITEM_NOT_FOUND`.
+
+        A user can have one open report per download. While an earlier report of the same download by the same user is still pending, another report returns a 409 `DUPLICATE_ITEM` and nothing is saved, whatever its reason. Once the TorBox Safety team has approved or rejected that report, the download can be reported again.
+
+        ### Reasons
+
+        `reason` must be one of:
+
+        - `not_working`
+
+        - `malware`
+
+        - `copyright`
+
+        - `slow_download`
+
+        - `illicit_content`
+
+        - `missing_files`
+
+        `reason` and `type` ignore case. Any other value, or a `comment` longer than 500 characters, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.
+
+        ### Authorization
+
+        Requires an API key using the Authorization Bearer Header.
+      operationId: report_download
+      requestBody:
+        content:
+          application/json:
+            example:
+              id: 812
+              type: torrent
+              reason: malware
+              comment: The archive holds an .exe file that my antivirus flags.
+            schema:
+              $ref: "#/components/schemas/DownloadReportQuery"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              examples:
+                Success:
+                  value:
+                    success: true
+                    error: null
+                    detail: User download report created successfully. The TorBox
+                      Safety team will look into your report shortly. Thank you for
+                      helping us keep the service safe.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ReportDownloadResponse"
+          description: Successful Response
+        "401":
+          content:
+            application/json:
+              examples:
+                Fail NO_AUTH:
+                  value:
+                    success: false
+                    error: NO_AUTH
+                    detail: Please provide a valid API token.
+                    data: null
+                Fail BAD_TOKEN:
+                  value:
+                    success: false
+                    error: BAD_TOKEN
+                    detail: Your token is invalid or has expired. Please log in again
+                      or reset your token.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_ERROR:
+                  value:
+                    success: false
+                    error: AUTH_ERROR
+                    detail: An error occurred while verifying your token. Please try
+                      again.
+                    data: null
+                Fail PLAN_RESTRICTED_FEATURE:
+                  value:
+                    success: false
+                    error: PLAN_RESTRICTED_FEATURE
+                    detail: API feature not available on your plan. Please upgrade
+                      to a paid plan to access the API.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              examples:
+                Fail ENDPOINT_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ENDPOINT_NOT_FOUND
+                    detail: Endpoint not found. Please check the URL and try again.
+                    data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Download not found. Please check the ID and type and try
+                      again.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              examples:
+                Fail DUPLICATE_ITEM:
+                  value:
+                    success: false
+                    error: DUPLICATE_ITEM
+                    detail: You already have an open report for this download. The
+                      TorBox Safety team will look into it shortly.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Conflict
+        "422":
+          content:
+            application/json:
+              examples:
+                Fail VALIDATION_ERROR:
+                  value:
+                    success: false
+                    error: VALIDATION_ERROR
+                    detail: The request contains invalid values. See data for each
+                      problem.
+                    data:
+                    - type: enum
+                      loc:
+                      - body
+                      - reason
+                      msg: "Input should be 'not_working', 'malware', 'copyright',\
+                        \ 'slow_download', 'illicit_content' or 'missing_files'"
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Validation Error
+        "429":
+          content:
+            application/json:
+              examples:
+                Fail RATE_LIMIT_EXCEEDED:
+                  value:
+                    success: false
+                    error: RATE_LIMIT_EXCEEDED
+                    detail: 300 per 1 minute
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              examples:
+                Fail UNKNOWN_ERROR:
+                  value:
+                    success: false
+                    error: UNKNOWN_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              examples:
+                Fail AUTH_UNAVAILABLE:
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: We couldn't verify your token right now. Please try again
+                      shortly.
+                    data: null
+                Fail AUTH_UNAVAILABLE (2):
+                  value:
+                    success: false
+                    error: AUTH_UNAVAILABLE
+                    detail: There was an error verifying your API key. Please try
+                      again later.
+                    data: null
+                Fail DATABASE_ERROR:
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: The database is temporarily unavailable. Please try again
+                      shortly.
+                    data: null
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: Service Unavailable
+      security:
+      - ApiKey: []
+      summary: Report Download
       tags:
       - Downloads
   /v1/api/rss/addrss:
@@ -23364,6 +24801,15 @@ components:
           title: Add Only If Cached
           type: boolean
           x-torbox-nullable: true
+        details:
+          default: false
+          description: "Returns the torrent in data.details. A cached add returns\
+            \ the cached item. An uncached add returns what the database has right\
+            \ after the add, or null if it can't be read. Queued adds don't return\
+            \ it. Optional."
+          title: Details
+          type: boolean
+          x-torbox-nullable: true
       title: Body_create_torrent
     Body_create_usenet_download:
       properties:
@@ -23412,6 +24858,15 @@ components:
           title: Add Only If Cached
           type: boolean
           x-torbox-nullable: true
+        details:
+          default: false
+          description: "Returns the usenet download in data.details. A cached add\
+            \ returns the cached item. An uncached add returns what the database has\
+            \ right after the add, or null if it can't be read. Queued adds don't\
+            \ return it. Optional."
+          title: Details
+          type: boolean
+          x-torbox-nullable: true
       title: Body_create_usenet_download
     Body_create_web_download:
       properties:
@@ -23441,6 +24896,15 @@ components:
           description: "Only adds the download if it is cached on TorBox. If not cached,\
             \ it won't be added."
           title: Add Only If Cached
+          type: boolean
+          x-torbox-nullable: true
+        details:
+          default: false
+          description: "Returns the web download in data.details. A cached add returns\
+            \ the cached item. An uncached add returns what the database has right\
+            \ after the add, or null if it can't be read. Queued adds don't return\
+            \ it. Optional."
+          title: Details
           type: boolean
           x-torbox-nullable: true
       required:
@@ -23789,6 +25253,57 @@ components:
       required:
       - device_code
       title: DeviceTokenSchema
+    DownloadReportQuery:
+      example:
+        id: 0
+        reason: ""
+        comment: comment
+        type: ""
+      properties:
+        id:
+          description: The ID of the download to report. Required.
+          format: int64
+          title: Id
+          type: integer
+        reason:
+          allOf:
+          - $ref: "#/components/schemas/DownloadReportReason"
+          description: "Why the download is reported, one of `not_working`, `malware`,\
+            \ `copyright`, `slow_download`, `illicit_content` or `missing_files`.\
+            \ Required."
+        comment:
+          description: "More detail about the problem, at most 500 characters. Accented\
+            \ letters are reduced to their base letter and other characters outside\
+            \ plain ASCII are removed. Optional."
+          maxLength: 500
+          title: Comment
+          type: string
+          x-torbox-nullable: true
+        type:
+          allOf:
+          - $ref: "#/components/schemas/DownloadReportType"
+          description: "The download's type, `torrent`, `usenet` or `webdl`. Required."
+      required:
+      - id
+      - reason
+      - type
+      title: DownloadReportQuery
+    DownloadReportReason:
+      enum:
+      - not_working
+      - malware
+      - slow_download
+      - illicit_content
+      - missing_files
+      title: DownloadReportReason
+      type: string
+    DownloadReportType:
+      enum:
+      - torrent
+      - webdl
+      - usenet
+      title: DownloadReportType
+      type: string
     EditTag:
       example:
         id: 0
@@ -24500,8 +26015,51 @@ components:
           hash: hash
           torrent_id: 0
           auth_id: auth_id
+          details:
+            id: 6
+            auth_id: auth_id
+            hash: hash
+            name: name
+            size: 1
+            active: true
+            created_at: created_at
+            updated_at: updated_at
+            download_state: download_state
+            progress: 5.962133916683182
+            download_present: true
+            download_finished: true
+            files:
+            - id: 5
+              md5: ""
+              hash: hash
+              name: name
+              size: 2
+              zipped: true
+              s3_path: s3_path
+              infected: true
+              mimetype: mimetype
+              short_name: short_name
+              absolute_path: absolute_path
+              opensubtitles_hash: ""
+            - id: 5
+              md5: ""
+              hash: hash
+              name: name
+              size: 2
+              zipped: true
+              s3_path: s3_path
+              infected: true
+              mimetype: mimetype
+              short_name: short_name
+              absolute_path: absolute_path
+              opensubtitles_hash: ""
+            cached: true
+            cached_at: cached_at
+            tags:
+            - ""
+            - ""
           name: name
-          queued_id: 6
+          queued_id: 7
       properties:
         success:
           type: boolean
@@ -24760,6 +26318,93 @@ components:
       - detail
       - success
       title: GetTorrentListResponse
+    GetTorrentResponse:
+      example:
+        success: true
+        error: error
+        detail: detail
+        data:
+          id: 0
+          auth_id: auth_id
+          server: 6.027456183070403
+          hash: hash
+          name: name
+          magnet: magnet
+          size: 1
+          active: true
+          created_at: created_at
+          updated_at: updated_at
+          download_state: download_state
+          seeds: 5
+          peers: 5
+          ratio: 2.3021358869347655
+          progress: 7.061401241503109
+          download_speed: 9.301444243932576
+          upload_speed: 3.616076749251911
+          eta: 2.027123023002322
+          torrent_file: true
+          expires_at: expires_at
+          download_present: true
+          files:
+          - id: 4
+            md5: md5
+            hash: hash
+            name: name
+            size: 7
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: opensubtitles_hash
+          - id: 4
+            md5: md5
+            hash: hash
+            name: name
+            size: 7
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: opensubtitles_hash
+          download_path: download_path
+          availability: 1.2315135367772556
+          download_finished: true
+          tracker: tracker
+          total_uploaded: 1
+          total_downloaded: 1
+          cached: true
+          owner: owner
+          seed_torrent: true
+          allow_zipped: true
+          long_term_seeding: true
+          tracker_message: tracker_message
+          cached_at: cached_at
+          private: true
+          alternative_hashes:
+          - alternative_hashes
+          - alternative_hashes
+          tags:
+          - tags
+          - tags
+          airlocked: true
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          x-torbox-nullable: true
+        detail:
+          type: string
+        data:
+          $ref: "#/components/schemas/GetTorrentResponse_data"
+      required:
+      - detail
+      - success
+      title: GetTorrentResponse
     GetTorrentCachedAvailabilityResponse:
       example:
         success: true
@@ -25178,6 +26823,50 @@ components:
           link_list:
           - link_list
           - link_list
+          details:
+            id: 6
+            auth_id: auth_id
+            hash: hash
+            name: name
+            size: 1
+            original_url: original_url
+            active: true
+            created_at: created_at
+            updated_at: updated_at
+            download_state: download_state
+            progress: 5.962133916683182
+            download_present: true
+            download_finished: true
+            files:
+            - id: 5
+              md5: ""
+              hash: hash
+              name: name
+              size: 2
+              zipped: true
+              s3_path: s3_path
+              infected: true
+              mimetype: mimetype
+              short_name: short_name
+              absolute_path: absolute_path
+              opensubtitles_hash: ""
+            - id: 5
+              md5: ""
+              hash: hash
+              name: name
+              size: 2
+              zipped: true
+              s3_path: s3_path
+              infected: true
+              mimetype: mimetype
+              short_name: short_name
+              absolute_path: absolute_path
+              opensubtitles_hash: ""
+            cached: true
+            cached_at: cached_at
+            tags:
+            - ""
+            - ""
       properties:
         success:
           type: boolean
@@ -25404,6 +27093,79 @@ components:
       - detail
       - success
       title: GetWebDownloadListResponse
+    GetWebDownloadResponse:
+      example:
+        success: true
+        error: error
+        detail: detail
+        data:
+          id: 0
+          created_at: created_at
+          updated_at: updated_at
+          auth_id: auth_id
+          name: name
+          hash: hash
+          download_state: download_state
+          download_speed: 6.027456183070403
+          original_url: original_url
+          eta: 1.4658129805029452
+          progress: 5.962133916683182
+          size: 5
+          download_id: 2
+          files:
+          - id: 4
+            md5: md5
+            hash: hash
+            name: name
+            size: 7
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: opensubtitles_hash
+          - id: 4
+            md5: md5
+            hash: hash
+            name: name
+            size: 7
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: opensubtitles_hash
+          active: true
+          cached: true
+          download_present: true
+          download_finished: true
+          expires_at: expires_at
+          error: error
+          cached_at: cached_at
+          server: 7.061401241503109
+          alternative_hashes:
+          - alternative_hashes
+          - alternative_hashes
+          tags:
+          - tags
+          - tags
+          airlocked: true
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          x-torbox-nullable: true
+        detail:
+          type: string
+        data:
+          $ref: "#/components/schemas/GetWebDownloadResponse_data"
+      required:
+      - detail
+      - success
+      title: GetWebDownloadResponse
     GetWebDownloadCachedAvailabilityResponse:
       example:
         success: true
@@ -25527,6 +27289,50 @@ components:
           hash: hash
           usenetdownload_id: 0
           auth_id: auth_id
+          details:
+            id: 6
+            auth_id: auth_id
+            hash: hash
+            name: name
+            size: 1
+            download_id: download_id
+            active: true
+            created_at: created_at
+            updated_at: updated_at
+            download_state: download_state
+            progress: 5.962133916683182
+            download_present: true
+            download_finished: true
+            files:
+            - id: 5
+              md5: ""
+              hash: hash
+              name: name
+              size: 2
+              zipped: true
+              s3_path: s3_path
+              infected: true
+              mimetype: mimetype
+              short_name: short_name
+              absolute_path: absolute_path
+              opensubtitles_hash: ""
+            - id: 5
+              md5: ""
+              hash: hash
+              name: name
+              size: 2
+              zipped: true
+              s3_path: s3_path
+              infected: true
+              mimetype: mimetype
+              short_name: short_name
+              absolute_path: absolute_path
+              opensubtitles_hash: ""
+            cached: true
+            cached_at: cached_at
+            tags:
+            - ""
+            - ""
       properties:
         success:
           type: boolean
@@ -25748,6 +27554,78 @@ components:
       - detail
       - success
       title: GetUsenetListResponse
+    GetUsenetDownloadResponse:
+      example:
+        success: true
+        error: error
+        detail: detail
+        data:
+          id: 0
+          created_at: created_at
+          updated_at: updated_at
+          auth_id: auth_id
+          name: name
+          hash: hash
+          download_state: download_state
+          download_speed: 6.027456183070403
+          original_url: original_url
+          eta: 1.4658129805029452
+          progress: 5.962133916683182
+          size: 5
+          download_id: download_id
+          files:
+          - id: 4
+            md5: md5
+            hash: hash
+            name: name
+            size: 7
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: opensubtitles_hash
+          - id: 4
+            md5: md5
+            hash: hash
+            name: name
+            size: 7
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: opensubtitles_hash
+          active: true
+          cached: true
+          download_present: true
+          download_finished: true
+          expires_at: expires_at
+          server: 2.3021358869347655
+          cached_at: cached_at
+          alternative_hashes:
+          - alternative_hashes
+          - alternative_hashes
+          tags:
+          - tags
+          - tags
+          airlocked: true
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          x-torbox-nullable: true
+        detail:
+          type: string
+        data:
+          $ref: "#/components/schemas/GetUsenetDownloadResponse_data"
+      required:
+      - detail
+      - success
+      title: GetUsenetDownloadResponse
     GetUsenetCachedAvailabilityResponse:
       example:
         success: true
@@ -26033,6 +27911,25 @@ components:
       - detail
       - success
       title: SearchDownloadsResponse
+    ReportDownloadResponse:
+      example:
+        success: true
+        error: error
+        detail: detail
+        data: ""
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          x-torbox-nullable: true
+        detail:
+          type: string
+        data: {}
+      required:
+      - detail
+      - success
+      title: ReportDownloadResponse
     AddRssFeedResponse:
       example:
         success: true
@@ -27971,13 +29868,180 @@ components:
             $ref: "#/components/schemas/GetUserStatsResponse_data_bandwidth_inner"
           type: array
           default: null
+    CreateTorrentResponse_data_details_files_inner:
+      example:
+        id: 5
+        md5: ""
+        hash: hash
+        name: name
+        size: 2
+        zipped: true
+        s3_path: s3_path
+        infected: true
+        mimetype: mimetype
+        short_name: short_name
+        absolute_path: absolute_path
+        opensubtitles_hash: ""
+      properties:
+        id:
+          format: int64
+          type: integer
+        md5: {}
+        hash:
+          type: string
+        name:
+          type: string
+        size:
+          format: int64
+          type: integer
+        zipped:
+          type: boolean
+        s3_path:
+          type: string
+        infected:
+          type: boolean
+        mimetype:
+          type: string
+        short_name:
+          type: string
+        absolute_path:
+          type: string
+        opensubtitles_hash: {}
+    CreateTorrentResponse_data_details:
+      example:
+        id: 6
+        auth_id: auth_id
+        hash: hash
+        name: name
+        size: 1
+        active: true
+        created_at: created_at
+        updated_at: updated_at
+        download_state: download_state
+        progress: 5.962133916683182
+        download_present: true
+        download_finished: true
+        files:
+        - id: 5
+          md5: ""
+          hash: hash
+          name: name
+          size: 2
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: ""
+        - id: 5
+          md5: ""
+          hash: hash
+          name: name
+          size: 2
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: ""
+        cached: true
+        cached_at: cached_at
+        tags:
+        - ""
+        - ""
+      properties:
+        id:
+          format: int64
+          type: integer
+        auth_id:
+          type: string
+        hash:
+          type: string
+        name:
+          type: string
+        size:
+          format: int64
+          type: integer
+        active:
+          type: boolean
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        download_state:
+          type: string
+        progress:
+          type: number
+        download_present:
+          type: boolean
+        download_finished:
+          type: boolean
+        files:
+          items:
+            $ref: "#/components/schemas/CreateTorrentResponse_data_details_files_inner"
+          type: array
+          default: null
+        cached:
+          type: boolean
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        tags:
+          items: {}
+          type: array
+          default: null
     CreateTorrentResponse_data:
       example:
         hash: hash
         torrent_id: 0
         auth_id: auth_id
+        details:
+          id: 6
+          auth_id: auth_id
+          hash: hash
+          name: name
+          size: 1
+          active: true
+          created_at: created_at
+          updated_at: updated_at
+          download_state: download_state
+          progress: 5.962133916683182
+          download_present: true
+          download_finished: true
+          files:
+          - id: 5
+            md5: ""
+            hash: hash
+            name: name
+            size: 2
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: ""
+          - id: 5
+            md5: ""
+            hash: hash
+            name: name
+            size: 2
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: ""
+          cached: true
+          cached_at: cached_at
+          tags:
+          - ""
+          - ""
         name: name
-        queued_id: 6
+        queued_id: 7
       properties:
         hash:
           type: string
@@ -27986,6 +30050,8 @@ components:
           type: integer
         auth_id:
           type: string
+        details:
+          $ref: "#/components/schemas/CreateTorrentResponse_data_details"
         name:
           type: string
         queued_id:
@@ -28007,6 +30073,19 @@ components:
           type: string
         error: {}
     GetTorrentListResponseDataInner_files_inner:
+      example:
+        id: 4
+        md5: md5
+        hash: hash
+        name: name
+        size: 7
+        zipped: true
+        s3_path: s3_path
+        infected: true
+        mimetype: mimetype
+        short_name: short_name
+        absolute_path: absolute_path
+        opensubtitles_hash: opensubtitles_hash
       properties:
         id:
           format: int64
@@ -28036,6 +30115,176 @@ components:
         opensubtitles_hash:
           type: string
           x-torbox-nullable: true
+    GetTorrentResponse_data:
+      example:
+        id: 0
+        auth_id: auth_id
+        server: 6.027456183070403
+        hash: hash
+        name: name
+        magnet: magnet
+        size: 1
+        active: true
+        created_at: created_at
+        updated_at: updated_at
+        download_state: download_state
+        seeds: 5
+        peers: 5
+        ratio: 2.3021358869347655
+        progress: 7.061401241503109
+        download_speed: 9.301444243932576
+        upload_speed: 3.616076749251911
+        eta: 2.027123023002322
+        torrent_file: true
+        expires_at: expires_at
+        download_present: true
+        files:
+        - id: 4
+          md5: md5
+          hash: hash
+          name: name
+          size: 7
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: opensubtitles_hash
+        - id: 4
+          md5: md5
+          hash: hash
+          name: name
+          size: 7
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: opensubtitles_hash
+        download_path: download_path
+        availability: 1.2315135367772556
+        download_finished: true
+        tracker: tracker
+        total_uploaded: 1
+        total_downloaded: 1
+        cached: true
+        owner: owner
+        seed_torrent: true
+        allow_zipped: true
+        long_term_seeding: true
+        tracker_message: tracker_message
+        cached_at: cached_at
+        private: true
+        alternative_hashes:
+        - alternative_hashes
+        - alternative_hashes
+        tags:
+        - tags
+        - tags
+        airlocked: true
+      properties:
+        id:
+          format: int64
+          type: integer
+        auth_id:
+          type: string
+        server:
+          type: number
+        hash:
+          type: string
+        name:
+          type: string
+        magnet:
+          type: string
+          x-torbox-nullable: true
+        size:
+          format: int64
+          type: integer
+        active:
+          type: boolean
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        download_state:
+          type: string
+        seeds:
+          format: int64
+          type: integer
+        peers:
+          format: int64
+          type: integer
+        ratio:
+          type: number
+        progress:
+          type: number
+        download_speed:
+          type: number
+        upload_speed:
+          type: number
+        eta:
+          type: number
+        torrent_file:
+          type: boolean
+        expires_at:
+          type: string
+          x-torbox-nullable: true
+        download_present:
+          type: boolean
+        files:
+          items:
+            $ref: "#/components/schemas/GetTorrentListResponseDataInner_files_inner"
+          type: array
+          x-torbox-nullable: true
+          default: null
+        download_path:
+          type: string
+          x-torbox-nullable: true
+        availability:
+          type: number
+        download_finished:
+          type: boolean
+        tracker:
+          type: string
+          x-torbox-nullable: true
+        total_uploaded:
+          format: int64
+          type: integer
+        total_downloaded:
+          format: int64
+          type: integer
+        cached:
+          type: boolean
+        owner:
+          type: string
+        seed_torrent:
+          type: boolean
+        allow_zipped:
+          type: boolean
+        long_term_seeding:
+          type: boolean
+        tracker_message:
+          type: string
+          x-torbox-nullable: true
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        private:
+          type: boolean
+        alternative_hashes:
+          items:
+            type: string
+          type: array
+          default: null
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
+        airlocked:
+          type: boolean
     GetTorrentInfoResponse_data_files_inner:
       example:
         name: name
@@ -28274,6 +30523,94 @@ components:
           type: boolean
         coordinates:
           $ref: "#/components/schemas/GetSpeedtestFilesResponse_data_inner_coordinates"
+    CreateWebDownloadResponse_data_details:
+      example:
+        id: 6
+        auth_id: auth_id
+        hash: hash
+        name: name
+        size: 1
+        original_url: original_url
+        active: true
+        created_at: created_at
+        updated_at: updated_at
+        download_state: download_state
+        progress: 5.962133916683182
+        download_present: true
+        download_finished: true
+        files:
+        - id: 5
+          md5: ""
+          hash: hash
+          name: name
+          size: 2
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: ""
+        - id: 5
+          md5: ""
+          hash: hash
+          name: name
+          size: 2
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: ""
+        cached: true
+        cached_at: cached_at
+        tags:
+        - ""
+        - ""
+      properties:
+        id:
+          format: int64
+          type: integer
+        auth_id:
+          type: string
+        hash:
+          type: string
+        name:
+          type: string
+        size:
+          format: int64
+          type: integer
+        original_url:
+          type: string
+        active:
+          type: boolean
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        download_state:
+          type: string
+        progress:
+          type: number
+        download_present:
+          type: boolean
+        download_finished:
+          type: boolean
+        files:
+          items:
+            $ref: "#/components/schemas/CreateTorrentResponse_data_details_files_inner"
+          type: array
+          default: null
+        cached:
+          type: boolean
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        tags:
+          items: {}
+          type: array
+          default: null
     CreateWebDownloadResponse_data:
       example:
         hash: hash
@@ -28283,6 +30620,50 @@ components:
         link_list:
         - link_list
         - link_list
+        details:
+          id: 6
+          auth_id: auth_id
+          hash: hash
+          name: name
+          size: 1
+          original_url: original_url
+          active: true
+          created_at: created_at
+          updated_at: updated_at
+          download_state: download_state
+          progress: 5.962133916683182
+          download_present: true
+          download_finished: true
+          files:
+          - id: 5
+            md5: ""
+            hash: hash
+            name: name
+            size: 2
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: ""
+          - id: 5
+            md5: ""
+            hash: hash
+            name: name
+            size: 2
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: ""
+          cached: true
+          cached_at: cached_at
+          tags:
+          - ""
+          - ""
       properties:
         hash:
           type: string
@@ -28297,6 +30678,132 @@ components:
             type: string
           type: array
           default: null
+        details:
+          $ref: "#/components/schemas/CreateWebDownloadResponse_data_details"
+    GetWebDownloadResponse_data:
+      example:
+        id: 0
+        created_at: created_at
+        updated_at: updated_at
+        auth_id: auth_id
+        name: name
+        hash: hash
+        download_state: download_state
+        download_speed: 6.027456183070403
+        original_url: original_url
+        eta: 1.4658129805029452
+        progress: 5.962133916683182
+        size: 5
+        download_id: 2
+        files:
+        - id: 4
+          md5: md5
+          hash: hash
+          name: name
+          size: 7
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: opensubtitles_hash
+        - id: 4
+          md5: md5
+          hash: hash
+          name: name
+          size: 7
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: opensubtitles_hash
+        active: true
+        cached: true
+        download_present: true
+        download_finished: true
+        expires_at: expires_at
+        error: error
+        cached_at: cached_at
+        server: 7.061401241503109
+        alternative_hashes:
+        - alternative_hashes
+        - alternative_hashes
+        tags:
+        - tags
+        - tags
+        airlocked: true
+      properties:
+        id:
+          format: int64
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        auth_id:
+          type: string
+        name:
+          type: string
+        hash:
+          type: string
+        download_state:
+          type: string
+        download_speed:
+          type: number
+        original_url:
+          type: string
+          x-torbox-nullable: true
+        eta:
+          type: number
+        progress:
+          type: number
+        size:
+          format: int64
+          type: integer
+        download_id:
+          format: int64
+          type: integer
+          x-torbox-nullable: true
+        files:
+          items:
+            $ref: "#/components/schemas/GetTorrentListResponseDataInner_files_inner"
+          type: array
+          default: null
+        active:
+          type: boolean
+        cached:
+          type: boolean
+        download_present:
+          type: boolean
+        download_finished:
+          type: boolean
+        expires_at:
+          type: string
+          x-torbox-nullable: true
+        error:
+          type: string
+          x-torbox-nullable: true
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        server:
+          type: number
+          x-torbox-nullable: true
+        alternative_hashes:
+          items:
+            type: string
+          type: array
+          default: null
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
+        airlocked:
+          type: boolean
     GetHosterListResponse_data_inner:
       example:
         id: 0
@@ -28354,11 +30861,143 @@ components:
           type: integer
         regex:
           type: string
+    CreateUsenetDownloadResponse_data_details:
+      example:
+        id: 6
+        auth_id: auth_id
+        hash: hash
+        name: name
+        size: 1
+        download_id: download_id
+        active: true
+        created_at: created_at
+        updated_at: updated_at
+        download_state: download_state
+        progress: 5.962133916683182
+        download_present: true
+        download_finished: true
+        files:
+        - id: 5
+          md5: ""
+          hash: hash
+          name: name
+          size: 2
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: ""
+        - id: 5
+          md5: ""
+          hash: hash
+          name: name
+          size: 2
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: ""
+        cached: true
+        cached_at: cached_at
+        tags:
+        - ""
+        - ""
+      properties:
+        id:
+          format: int64
+          type: integer
+        auth_id:
+          type: string
+        hash:
+          type: string
+        name:
+          type: string
+        size:
+          format: int64
+          type: integer
+        download_id:
+          type: string
+        active:
+          type: boolean
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        download_state:
+          type: string
+        progress:
+          type: number
+        download_present:
+          type: boolean
+        download_finished:
+          type: boolean
+        files:
+          items:
+            $ref: "#/components/schemas/CreateTorrentResponse_data_details_files_inner"
+          type: array
+          default: null
+        cached:
+          type: boolean
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        tags:
+          items: {}
+          type: array
+          default: null
     CreateUsenetDownloadResponse_data:
       example:
         hash: hash
         usenetdownload_id: 0
         auth_id: auth_id
+        details:
+          id: 6
+          auth_id: auth_id
+          hash: hash
+          name: name
+          size: 1
+          download_id: download_id
+          active: true
+          created_at: created_at
+          updated_at: updated_at
+          download_state: download_state
+          progress: 5.962133916683182
+          download_present: true
+          download_finished: true
+          files:
+          - id: 5
+            md5: ""
+            hash: hash
+            name: name
+            size: 2
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: ""
+          - id: 5
+            md5: ""
+            hash: hash
+            name: name
+            size: 2
+            zipped: true
+            s3_path: s3_path
+            infected: true
+            mimetype: mimetype
+            short_name: short_name
+            absolute_path: absolute_path
+            opensubtitles_hash: ""
+          cached: true
+          cached_at: cached_at
+          tags:
+          - ""
+          - ""
       properties:
         hash:
           type: string
@@ -28367,6 +31006,126 @@ components:
           type: integer
         auth_id:
           type: string
+        details:
+          $ref: "#/components/schemas/CreateUsenetDownloadResponse_data_details"
+    GetUsenetDownloadResponse_data:
+      example:
+        id: 0
+        created_at: created_at
+        updated_at: updated_at
+        auth_id: auth_id
+        name: name
+        hash: hash
+        download_state: download_state
+        download_speed: 6.027456183070403
+        original_url: original_url
+        eta: 1.4658129805029452
+        progress: 5.962133916683182
+        size: 5
+        download_id: download_id
+        files:
+        - id: 4
+          md5: md5
+          hash: hash
+          name: name
+          size: 7
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: opensubtitles_hash
+        - id: 4
+          md5: md5
+          hash: hash
+          name: name
+          size: 7
+          zipped: true
+          s3_path: s3_path
+          infected: true
+          mimetype: mimetype
+          short_name: short_name
+          absolute_path: absolute_path
+          opensubtitles_hash: opensubtitles_hash
+        active: true
+        cached: true
+        download_present: true
+        download_finished: true
+        expires_at: expires_at
+        server: 2.3021358869347655
+        cached_at: cached_at
+        alternative_hashes:
+        - alternative_hashes
+        - alternative_hashes
+        tags:
+        - tags
+        - tags
+        airlocked: true
+      properties:
+        id:
+          format: int64
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        auth_id:
+          type: string
+        name:
+          type: string
+        hash:
+          type: string
+        download_state:
+          type: string
+        download_speed:
+          type: number
+        original_url:
+          type: string
+          x-torbox-nullable: true
+        eta:
+          type: number
+        progress:
+          type: number
+        size:
+          format: int64
+          type: integer
+        download_id:
+          type: string
+        files:
+          items:
+            $ref: "#/components/schemas/GetTorrentListResponseDataInner_files_inner"
+          type: array
+          default: null
+        active:
+          type: boolean
+        cached:
+          type: boolean
+        download_present:
+          type: boolean
+        download_finished:
+          type: boolean
+        expires_at:
+          type: string
+          x-torbox-nullable: true
+        server:
+          type: number
+          x-torbox-nullable: true
+        cached_at:
+          type: string
+          x-torbox-nullable: true
+        alternative_hashes:
+          items:
+            type: string
+          type: array
+          default: null
+        tags:
+          items:
+            type: string
+          type: array
+          default: null
+        airlocked:
+          type: boolean
     GetNewsServerConnectionInformationResponse_data:
       example:
         host: host

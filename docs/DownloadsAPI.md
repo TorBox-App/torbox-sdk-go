@@ -5,6 +5,7 @@ All URIs are relative to *https://api.torbox.app*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**GetDownloadList**](DownloadsAPI.md#GetDownloadList) | **Get** /v1/api/downloads/mylist | Get Download List
+[**ReportDownload**](DownloadsAPI.md#ReportDownload) | **Post** /v1/api/downloads/report | Report Download
 [**SearchDownloads**](DownloadsAPI.md#SearchDownloads) | **Get** /v1/api/downloads/search | Search Downloads
 
 
@@ -104,6 +105,72 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## ReportDownload
+
+> ReportDownloadResponse ReportDownload(ctx).DownloadReportQuery(downloadReportQuery).Execute()
+
+Report Download
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/TorBox-App/torbox-sdk-go/v9"
+)
+
+func main() {
+	downloadReportQuery := *openapiclient.NewDownloadReportQuery(int64(123), openapiclient.DownloadReportReason("not_working"), openapiclient.DownloadReportType("torrent")) // DownloadReportQuery | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DownloadsAPI.ReportDownload(context.Background()).DownloadReportQuery(downloadReportQuery).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DownloadsAPI.ReportDownload``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `ReportDownload`: ReportDownloadResponse
+	fmt.Fprintf(os.Stdout, "Response from `DownloadsAPI.ReportDownload`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiReportDownloadRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **downloadReportQuery** | [**DownloadReportQuery**](DownloadReportQuery.md) |  | 
+
+### Return type
+
+[**ReportDownloadResponse**](ReportDownloadResponse.md)
+
+### Authorization
+
+[ApiKey](../README.md#ApiKey)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
 - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)

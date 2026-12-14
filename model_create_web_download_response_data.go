@@ -25,6 +25,7 @@ type CreateWebDownloadResponseData struct {
 	AuthId *string `json:"auth_id,omitempty"`
 	JdownloaderId interface{} `json:"jdownloader_id,omitempty"`
 	LinkList []string `json:"link_list,omitempty"`
+	Details *CreateWebDownloadResponseDataDetails `json:"details,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -208,6 +209,38 @@ func (o *CreateWebDownloadResponseData) SetLinkList(v []string) {
 	o.LinkList = v
 }
 
+// GetDetails returns the Details field value if set, zero value otherwise.
+func (o *CreateWebDownloadResponseData) GetDetails() CreateWebDownloadResponseDataDetails {
+	if o == nil || IsNil(o.Details) {
+		var ret CreateWebDownloadResponseDataDetails
+		return ret
+	}
+	return *o.Details
+}
+
+// GetDetailsOk returns a tuple with the Details field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *CreateWebDownloadResponseData) GetDetailsOk() (*CreateWebDownloadResponseDataDetails, bool) {
+	if o == nil || IsNil(o.Details) {
+		return nil, false
+	}
+	return o.Details, true
+}
+
+// HasDetails returns a boolean if a field has been set.
+func (o *CreateWebDownloadResponseData) HasDetails() bool {
+	if o != nil && !IsNil(o.Details) {
+		return true
+	}
+
+	return false
+}
+
+// SetDetails gets a reference to the given CreateWebDownloadResponseDataDetails and assigns it to the Details field.
+func (o *CreateWebDownloadResponseData) SetDetails(v CreateWebDownloadResponseDataDetails) {
+	o.Details = &v
+}
+
 func (o CreateWebDownloadResponseData) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -232,6 +265,9 @@ func (o CreateWebDownloadResponseData) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.LinkList) {
 		toSerialize["link_list"] = o.LinkList
+	}
+	if !IsNil(o.Details) {
+		toSerialize["details"] = o.Details
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -260,6 +296,7 @@ func (o *CreateWebDownloadResponseData) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "auth_id")
 		delete(additionalProperties, "jdownloader_id")
 		delete(additionalProperties, "link_list")
+		delete(additionalProperties, "details")
 		o.AdditionalProperties = additionalProperties
 	}
 

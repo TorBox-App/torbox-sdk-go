@@ -11,6 +11,7 @@ Method | HTTP request | Description
 [**EditTorrentItem**](TorrentsAPI.md#EditTorrentItem) | **Put** /v1/api/torrents/edittorrent | Edit Torrent Item
 [**ExportTorrentData**](TorrentsAPI.md#ExportTorrentData) | **Get** /v1/api/torrents/exportdata | Export Torrent Data
 [**GetQueuedTorrents**](TorrentsAPI.md#GetQueuedTorrents) | **Get** /v1/api/torrents/getqueued | Get Queued Torrents
+[**GetTorrent**](TorrentsAPI.md#GetTorrent) | **Get** /v1/api/torrents/myitem | Get Torrent
 [**GetTorrentCachedAvailability**](TorrentsAPI.md#GetTorrentCachedAvailability) | **Get** /v1/api/torrents/checkcached | Get Torrent Cached Availability
 [**GetTorrentCachedAvailabilityBatch**](TorrentsAPI.md#GetTorrentCachedAvailabilityBatch) | **Post** /v1/api/torrents/checkcached | Get Torrent Cached Availability Batch
 [**GetTorrentInfo**](TorrentsAPI.md#GetTorrentInfo) | **Get** /v1/api/torrents/torrentinfo | Get Torrent Info
@@ -228,7 +229,7 @@ Name | Type | Description  | Notes
 
 ## CreateTorrent
 
-> CreateTorrentResponse CreateTorrent(ctx).File(file).Magnet(magnet).Seed(seed).AllowZip(allowZip).Name(name).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Execute()
+> CreateTorrentResponse CreateTorrent(ctx).File(file).Magnet(magnet).Seed(seed).AllowZip(allowZip).Name(name).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Details(details).Execute()
 
 Create Torrent
 
@@ -254,10 +255,11 @@ func main() {
 	name := "name_example" // string | The name you want the torrent to be. Optional. (optional)
 	asQueued := true // bool | Tells TorBox you want this torrent instantly queued. This is bypassed if user is on free plan, and will process the request as normal in this case. Optional. (optional) (default to false)
 	addOnlyIfCached := true // bool | Only adds the download if it is cached on TorBox. If not cached, it won't be added. (optional) (default to false)
+	details := true // bool | Returns the torrent in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can't be read. Queued adds don't return it. Optional. (optional) (default to false)
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
-	resp, r, err := apiClient.TorrentsAPI.CreateTorrent(context.Background()).File(file).Magnet(magnet).Seed(seed).AllowZip(allowZip).Name(name).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Execute()
+	resp, r, err := apiClient.TorrentsAPI.CreateTorrent(context.Background()).File(file).Magnet(magnet).Seed(seed).AllowZip(allowZip).Name(name).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Details(details).Execute()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error when calling `TorrentsAPI.CreateTorrent``: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
@@ -285,6 +287,7 @@ Name | Type | Description  | Notes
  **name** | **string** | The name you want the torrent to be. Optional. | 
  **asQueued** | **bool** | Tells TorBox you want this torrent instantly queued. This is bypassed if user is on free plan, and will process the request as normal in this case. Optional. | [default to false]
  **addOnlyIfCached** | **bool** | Only adds the download if it is cached on TorBox. If not cached, it won&#39;t be added. | [default to false]
+ **details** | **bool** | Returns the torrent in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can&#39;t be read. Queued adds don&#39;t return it. Optional. | [default to false]
 
 ### Return type
 
@@ -482,6 +485,76 @@ Other parameters are passed through a pointer to a apiGetQueuedTorrentsRequest s
 ### Return type
 
  (empty response body)
+
+### Authorization
+
+[ApiKey](../README.md#ApiKey)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## GetTorrent
+
+> GetTorrentResponse GetTorrent(ctx).Id(id).BypassCache(bypassCache).Files(files).Execute()
+
+Get Torrent
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/TorBox-App/torbox-sdk-go/v9"
+)
+
+func main() {
+	id := int64(789) // int64 | The id of the torrent to get. A positive whole number. Required.
+	bypassCache := true // bool | Allows you to bypass the cached data, and always get fresh information. Optional. (optional) (default to false)
+	files := true // bool | Whether to include the torrent's files. With false, `files` and `expires_at` are left out. Default is true. Optional. (optional) (default to true)
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.TorrentsAPI.GetTorrent(context.Background()).Id(id).BypassCache(bypassCache).Files(files).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `TorrentsAPI.GetTorrent``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `GetTorrent`: GetTorrentResponse
+	fmt.Fprintf(os.Stdout, "Response from `TorrentsAPI.GetTorrent`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiGetTorrentRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | **int64** | The id of the torrent to get. A positive whole number. Required. | 
+ **bypassCache** | **bool** | Allows you to bypass the cached data, and always get fresh information. Optional. | [default to false]
+ **files** | **bool** | Whether to include the torrent&#39;s files. With false, &#x60;files&#x60; and &#x60;expires_at&#x60; are left out. Default is true. Optional. | [default to true]
+
+### Return type
+
+[**GetTorrentResponse**](GetTorrentResponse.md)
 
 ### Authorization
 
@@ -808,7 +881,7 @@ import (
 )
 
 func main() {
-	id := int64(789) // int64 | Determines the torrent requested, will return an object rather than list. Filters are ignored. Optional. (optional)
+	id := int64(789) // int64 | Deprecated, use /v1/api/torrents/myitem. Returns that one torrent as an object rather than a list. Filters are ignored. Optional. (optional)
 	bypassCache := true // bool | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. (optional) (default to false)
 	offset := int64(789) // int64 | Determines the offset of items to get from the database. With filters, it skips that many matching torrents. Default is 0. Optional. (optional) (default to 0)
 	limit := int64(789) // int64 | Determines the number of items to recieve per request. Default is 1000. Optional. (optional) (default to 1000)
@@ -855,7 +928,7 @@ Other parameters are passed through a pointer to a apiGetTorrentListRequest stru
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **id** | **int64** | Determines the torrent requested, will return an object rather than list. Filters are ignored. Optional. | 
+ **id** | **int64** | Deprecated, use /v1/api/torrents/myitem. Returns that one torrent as an object rather than a list. Filters are ignored. Optional. | 
  **bypassCache** | **bool** | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. | [default to false]
  **offset** | **int64** | Determines the offset of items to get from the database. With filters, it skips that many matching torrents. Default is 0. Optional. | [default to 0]
  **limit** | **int64** | Determines the number of items to recieve per request. Default is 1000. Optional. | [default to 1000]

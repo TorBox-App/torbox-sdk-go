@@ -12,6 +12,7 @@ Method | HTTP request | Description
 [**GetNewsServerConnectionInformation**](UsenetAPI.md#GetNewsServerConnectionInformation) | **Get** /v1/api/usenet/provider/connection | Get News Server Connection Information
 [**GetUsenetCachedAvailability**](UsenetAPI.md#GetUsenetCachedAvailability) | **Get** /v1/api/usenet/checkcached | Get Usenet Cached Availability
 [**GetUsenetCachedAvailabilityBatch**](UsenetAPI.md#GetUsenetCachedAvailabilityBatch) | **Post** /v1/api/usenet/checkcached | Get Usenet Cached Availability Batch
+[**GetUsenetDownload**](UsenetAPI.md#GetUsenetDownload) | **Get** /v1/api/usenet/myitem | Get Usenet Download
 [**GetUsenetList**](UsenetAPI.md#GetUsenetList) | **Get** /v1/api/usenet/mylist | Get Usenet List
 [**RequestUsenetDownloadLink**](UsenetAPI.md#RequestUsenetDownloadLink) | **Get** /v1/api/usenet/requestdl | Request Download Link
 [**RequestUsenetDownloadLinksGet**](UsenetAPI.md#RequestUsenetDownloadLinksGet) | **Get** /v1/api/usenet/requestdl/batch | Request Download Links - GET
@@ -166,7 +167,7 @@ Name | Type | Description  | Notes
 
 ## CreateUsenetDownload
 
-> CreateUsenetDownloadResponse CreateUsenetDownload(ctx).Link(link).File(file).Name(name).Password(password).PostProcessing(postProcessing).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Execute()
+> CreateUsenetDownloadResponse CreateUsenetDownload(ctx).Link(link).File(file).Name(name).Password(password).PostProcessing(postProcessing).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Details(details).Execute()
 
 Create Usenet Download
 
@@ -192,10 +193,11 @@ func main() {
 	postProcessing := int64(789) // int64 | The post processing option to use. Read the overview for the options. Default is -1. Optional. (optional) (default to -1)
 	asQueued := true // bool | Tells TorBox you want this usenet download.instantly queued. Optional. (optional) (default to false)
 	addOnlyIfCached := true // bool | Only adds the download if it is cached on TorBox. If not cached, it won't be added. (optional) (default to false)
+	details := true // bool | Returns the usenet download in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can't be read. Queued adds don't return it. Optional. (optional) (default to false)
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
-	resp, r, err := apiClient.UsenetAPI.CreateUsenetDownload(context.Background()).Link(link).File(file).Name(name).Password(password).PostProcessing(postProcessing).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Execute()
+	resp, r, err := apiClient.UsenetAPI.CreateUsenetDownload(context.Background()).Link(link).File(file).Name(name).Password(password).PostProcessing(postProcessing).AsQueued(asQueued).AddOnlyIfCached(addOnlyIfCached).Details(details).Execute()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error when calling `UsenetAPI.CreateUsenetDownload``: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
@@ -223,6 +225,7 @@ Name | Type | Description  | Notes
  **postProcessing** | **int64** | The post processing option to use. Read the overview for the options. Default is -1. Optional. | [default to -1]
  **asQueued** | **bool** | Tells TorBox you want this usenet download.instantly queued. Optional. | [default to false]
  **addOnlyIfCached** | **bool** | Only adds the download if it is cached on TorBox. If not cached, it won&#39;t be added. | [default to false]
+ **details** | **bool** | Returns the usenet download in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can&#39;t be read. Queued adds don&#39;t return it. Optional. | [default to false]
 
 ### Return type
 
@@ -574,6 +577,76 @@ Name | Type | Description  | Notes
 [[Back to README]](../README.md)
 
 
+## GetUsenetDownload
+
+> GetUsenetDownloadResponse GetUsenetDownload(ctx).Id(id).BypassCache(bypassCache).Files(files).Execute()
+
+Get Usenet Download
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/TorBox-App/torbox-sdk-go/v9"
+)
+
+func main() {
+	id := int64(789) // int64 | The id of the usenet download to get. A positive whole number. Required.
+	bypassCache := true // bool | Allows you to bypass the cached data, and always get fresh information. Optional. (optional) (default to false)
+	files := true // bool | Whether to include the usenet download's files. With false, `files` and `expires_at` are left out. Default is true. Optional. (optional) (default to true)
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.UsenetAPI.GetUsenetDownload(context.Background()).Id(id).BypassCache(bypassCache).Files(files).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `UsenetAPI.GetUsenetDownload``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `GetUsenetDownload`: GetUsenetDownloadResponse
+	fmt.Fprintf(os.Stdout, "Response from `UsenetAPI.GetUsenetDownload`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiGetUsenetDownloadRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | **int64** | The id of the usenet download to get. A positive whole number. Required. | 
+ **bypassCache** | **bool** | Allows you to bypass the cached data, and always get fresh information. Optional. | [default to false]
+ **files** | **bool** | Whether to include the usenet download&#39;s files. With false, &#x60;files&#x60; and &#x60;expires_at&#x60; are left out. Default is true. Optional. | [default to true]
+
+### Return type
+
+[**GetUsenetDownloadResponse**](GetUsenetDownloadResponse.md)
+
+### Authorization
+
+[ApiKey](../README.md#ApiKey)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
 ## GetUsenetList
 
 > GetUsenetListResponse GetUsenetList(ctx).Id(id).BypassCache(bypassCache).Offset(offset).Limit(limit).Files(files).Active(active).Cached(cached).Airlocked(airlocked).HasTags(hasTags).Tag(tag).TagMatch(tagMatch).DownloadState(downloadState).Progress(progress).DownloadSpeed(downloadSpeed).Eta(eta).Size(size).Execute()
@@ -595,7 +668,7 @@ import (
 )
 
 func main() {
-	id := int64(789) // int64 | Determines the usenet download requested, will return an object rather than list. Filters are ignored. Optional. (optional)
+	id := int64(789) // int64 | Deprecated, use /v1/api/usenet/myitem. Returns that one usenet download as an object rather than a list. Filters are ignored. Optional. (optional)
 	bypassCache := true // bool | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. (optional) (default to false)
 	offset := int64(789) // int64 | Determines the offset of items to get from the database. With filters, it skips that many matching usenet downloads. Default is 0. Optional. (optional) (default to 0)
 	limit := int64(789) // int64 | Determines the number of items to recieve per request. Default is 1000. Without filters, up to one more item may be returned. Optional. (optional) (default to 1000)
@@ -635,7 +708,7 @@ Other parameters are passed through a pointer to a apiGetUsenetListRequest struc
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **id** | **int64** | Determines the usenet download requested, will return an object rather than list. Filters are ignored. Optional. | 
+ **id** | **int64** | Deprecated, use /v1/api/usenet/myitem. Returns that one usenet download as an object rather than a list. Filters are ignored. Optional. | 
  **bypassCache** | **bool** | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. | [default to false]
  **offset** | **int64** | Determines the offset of items to get from the database. With filters, it skips that many matching usenet downloads. Default is 0. Optional. | [default to 0]
  **limit** | **int64** | Determines the number of items to recieve per request. Default is 1000. Without filters, up to one more item may be returned. Optional. | [default to 1000]

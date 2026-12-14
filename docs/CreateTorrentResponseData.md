@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 **Hash** | Pointer to **string** |  | [optional] 
 **TorrentId** | Pointer to **int64** |  | [optional] 
 **AuthId** | Pointer to **string** |  | [optional] 
+**Details** | Pointer to [**CreateTorrentResponseDataDetails**](CreateTorrentResponseDataDetails.md) |  | [optional] 
 **Name** | Pointer to **string** |  | [optional] 
 **QueuedId** | Pointer to **int64** |  | [optional] 
 
@@ -103,6 +104,31 @@ SetAuthId sets AuthId field to given value.
 `func (o *CreateTorrentResponseData) HasAuthId() bool`
 
 HasAuthId returns a boolean if a field has been set.
+
+### GetDetails
+
+`func (o *CreateTorrentResponseData) GetDetails() CreateTorrentResponseDataDetails`
+
+GetDetails returns the Details field if non-nil, zero value otherwise.
+
+### GetDetailsOk
+
+`func (o *CreateTorrentResponseData) GetDetailsOk() (*CreateTorrentResponseDataDetails, bool)`
+
+GetDetailsOk returns a tuple with the Details field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDetails
+
+`func (o *CreateTorrentResponseData) SetDetails(v CreateTorrentResponseDataDetails)`
+
+SetDetails sets Details field to given value.
+
+### HasDetails
+
+`func (o *CreateTorrentResponseData) HasDetails() bool`
+
+HasDetails returns a boolean if a field has been set.
 
 ### GetName
 
