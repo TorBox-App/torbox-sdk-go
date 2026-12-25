@@ -3656,6 +3656,27 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Torrent not found. Please check the torrent_id and try
+                      again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This torrent has no files to request. It has not finished\
+                      \ downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this torrent. Please check the file
+                      ID and try again.
+                    data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -3882,6 +3903,31 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Torrent not found. Please check the torrent_id and try
+                      again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This torrent has no files to request. It has not finished\
+                      \ downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this torrent. Please check the file
+                      ID and try again.
+                    data:
+                    - file_id: 0
+                      success: false
+                      url: null
+                      error: ITEM_NOT_FOUND
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -4108,6 +4154,31 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Torrent not found. Please check the torrent_id and try
+                      again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This torrent has no files to request. It has not finished\
+                      \ downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this torrent. Please check the file
+                      ID and try again.
+                    data:
+                    - file_id: 0
+                      success: false
+                      url: null
+                      error: ITEM_NOT_FOUND
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -9003,6 +9074,27 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Web download not found. Please check the web_id and try
+                      again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This web download has no files to request. It has not\
+                      \ finished downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this web download. Please check the
+                      file ID and try again.
+                    data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -9219,6 +9311,31 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Web download not found. Please check the web_id and try
+                      again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This web download has no files to request. It has not\
+                      \ finished downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this web download. Please check the
+                      file ID and try again.
+                    data:
+                    - file_id: 0
+                      success: false
+                      url: null
+                      error: ITEM_NOT_FOUND
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -9421,6 +9538,31 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Web download not found. Please check the web_id and try
+                      again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This web download has no files to request. It has not\
+                      \ finished downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this web download. Please check the
+                      file ID and try again.
+                    data:
+                    - file_id: 0
+                      success: false
+                      url: null
+                      error: ITEM_NOT_FOUND
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -12246,6 +12388,27 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Usenet download not found. Please check the usenet_id
+                      and try again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This usenet download has no files to request. It has\
+                      \ not finished downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this usenet download. Please check the
+                      file ID and try again.
+                    data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -12463,6 +12626,31 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Usenet download not found. Please check the usenet_id
+                      and try again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This usenet download has no files to request. It has\
+                      \ not finished downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this usenet download. Please check the
+                      file ID and try again.
+                    data:
+                    - file_id: 0
+                      success: false
+                      url: null
+                      error: ITEM_NOT_FOUND
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -12666,6 +12854,31 @@ paths:
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
                     data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Usenet download not found. Please check the usenet_id
+                      and try again.
+                    data: null
+                Fail DOWNLOAD_NOT_CACHED:
+                  value:
+                    success: false
+                    error: DOWNLOAD_NOT_CACHED
+                    detail: "This usenet download has no files to request. It has\
+                      \ not finished downloading, or it failed, expired or was removed."
+                    data: null
+                Fail ITEM_NOT_FOUND (2):
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: File not found in this usenet download. Please check the
+                      file ID and try again.
+                    data:
+                    - file_id: 0
+                      success: false
+                      url: null
+                      error: ITEM_NOT_FOUND
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Not Found
@@ -22219,6 +22432,12 @@ paths:
                     detail: API feature not available on your plan. Please upgrade
                       to a paid plan to access the API.
                     data: null
+                Fail PLAN_RESTRICTED_FEATURE (2):
+                  value:
+                    success: false
+                    error: PLAN_RESTRICTED_FEATURE
+                    detail: Free users cannot start queued downloads.
+                    data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: Forbidden
@@ -22231,6 +22450,12 @@ paths:
                     success: false
                     error: ENDPOINT_NOT_FOUND
                     detail: Endpoint not found. Please check the URL and try again.
+                    data: null
+                Fail ITEM_NOT_FOUND:
+                  value:
+                    success: false
+                    error: ITEM_NOT_FOUND
+                    detail: Requested Queued Download does not exist for this user.
                     data: null
               schema:
                 $ref: "#/components/schemas/ApiError"
@@ -22245,6 +22470,15 @@ paths:
           content:
             application/json:
               examples:
+                Fail ACTIVE_LIMIT:
+                  value:
+                    success: false
+                    error: ACTIVE_LIMIT
+                    detail: You have reached your active download limit of 3. Please
+                      upgrade your plan to add more torrents.
+                    data:
+                      active_limit: 3
+                      current_active_downloads: 3
                 Fail RATE_LIMIT_EXCEEDED:
                   value:
                     success: false
@@ -22262,7 +22496,14 @@ paths:
                   value:
                     success: false
                     error: DATABASE_ERROR
-                    detail: Requested Queued Download does not exist for this user.
+                    detail: Failed to delete queued download.
+                    data: null
+                Fail DATABASE_ERROR (2):
+                  value:
+                    success: false
+                    error: DATABASE_ERROR
+                    detail: There was an error processing your request. Please try
+                      again later.
                     data: null
                 Fail UNKNOWN_ERROR:
                   value:
